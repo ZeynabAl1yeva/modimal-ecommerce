@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "Modimal API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Process liveness",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health",
+        "header": []
+      }
+    },
+    {
+      "name": "List products; combine filters; repeated and unknown query parameters return 400",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products",
+        "header": []
+      }
+    },
+    {
+      "name": "Get complete product by MongoDB _id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products/{{productId}}",
+        "header": []
+      }
+    },
+    {
+      "name": "List all categories",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories",
+        "header": []
+      }
+    },
+    {
+      "name": "Get category details and products; filters remain scoped to this slug",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/categories/tops",
+        "header": []
+      }
+    },
+    {
+      "name": "List all collections",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/collections",
+        "header": []
+      }
+    },
+    {
+      "name": "Get collection details and products; filters remain scoped to this slug",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/collections/essentials",
+        "header": []
+      }
+    },
+    {
+      "name": "Register normalized unique email; returns JWT and safe user",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"SecurePassword123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Login; JWT expiry comes from JWT_EXPIRES_IN (default 7d)",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"SecurePassword123\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Get current authenticated user without passwordHash",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/auth/me",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "SIMULATED checkout; no transaction, no persistence, no stock decrement",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/payment/checkout",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{productId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"paymentMethod\": \"demo\"\n}"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+
+[
+  {
+    "name": "New In",
+    "slug": "new-in",
+    "description": "Discover our latest arrivals.",
+    "image": "/images/new-in.png",
+    "headerImage": "/images/header-new-in.png"
+  },
+  {
+    "name": "Modiweek",
+    "slug": "modiweek",
+    "description": "Discover outfit inspiration for every day of the week.",
+    "image": "/images/modiweek.png",
+    "headerImage": "/images/header-modiweek.png",
+    "items": [
+      {
+        "name": "Sunday",
+        "slug": "sunday",
+        "image": "/images/sunday.png",
+        "headerImage": "/images/header-sunday.png"
+      },
+      {
+        "name": "Monday",
+        "slug": "monday",
+        "image": "/images/monday.png",
+        "headerImage": "/images/header-monday.png"
+      },
+      {
+        "name": "Tuesday",
+        "slug": "tuesday",
+        "image": "/images/tuesday.png",
+        "headerImage": "/images/header-tuesday.png"
+      },
+      {
+        "name": "Wednesday",
+        "slug": "wednesday",
+        "image": "/images/wednesday.png",
+        "headerImage": "/images/header-wednesday.png"
+      },
+      {
+        "name": "Thursday",
+        "slug": "thursday",
+        "image": "/images/thursday.png",
+        "headerImage": "/images/header-thursday.png"
+      }
+    ]
+  },
+  {
+    "name": "Plus Size",
+    "slug": "plus-size",
+    "description": "Explore our plus size clothing collection.",
+    "image": "/images/plus-size.png",
+    "headerImage": "/images/header-plus-size.png"
+  },
+  {
+    "name": "Best Seller",
+    "slug": "best-seller",
+    "description": "Explore our most popular clothing pieces.",
+    "image": "/images/best-seller.png",
+    "headerImage": "/images/header-best-seller.png"
+  },
+  {
+    "name": "Bundles",
+    "slug": "bundles",
+    "description": "Discover curated clothing bundles.",
+    "image": "/images/bundles.png",
+    "headerImage": "/images/header-bundles.png"
+  },
+  {
+    "name": "Occasion Wear",
+    "slug": "occasion-wear",
+    "description": "Explore clothing for special occasions.",
+    "image": "/images/occasion-wear.png",
+    "headerImage": "/images/header-occasion-wear.png"
+  },
+  {
+    "name": "Matching Set",
+    "slug": "matching-set",
+    "description": "Discover coordinated matching outfits.",
+    "image": "/images/matching-set.png",
+    "headerImage": "/images/header-matching-set.png"
+  },
+  {
+    "name": "Suiting",
+    "slug": "suiting",
+    "description": "Explore tailored suiting pieces.",
+    "image": "/images/suiting.png",
+    "headerImage": "/images/header-suiting.png"
+  }
+]

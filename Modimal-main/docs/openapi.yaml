@@ -1,0 +1,5508 @@
+openapi: 3.0.3
+info:
+  title: Modimal Educational REST API
+  version: 2.0.0
+  description:
+    "All merchandise and SVG images are labeled demo data, not verified
+    Modimal assets. Image paths are relative to the API origin; use new
+    URL(imagePath, API_ORIGIN). Query values must be single nonempty scalar
+    strings (max 200 characters); minPrice cannot exceed maxPrice. Sorting uses
+    a stable ID tie breaker. Zero results have totalPages:0. Checkout accepts no
+    client prices, card numbers, CVV, or banking information. Duplicate product
+    lines are summed before stock validation; maximum 100 units per product.
+    Totals use database USD prices calculated in integer cents. No real
+    transaction or order is created. CORS CLIENT_URL accepts comma separated
+    exact origins. Login/register share a 30-attempt per-IP per-15-minute limit.
+    Administration: CLI-created admins, persistent MongoDB-backed HttpOnly
+    cookies, CSRF headers, role checks and catalog CRUD. Trusted admin origins
+    are configurable through ADMIN_ORIGIN. Explicit isBestSeller edits
+    synchronize Best Seller membership; otherwise edited membership controls the
+    flag. Public colors remain string arrays and colorOptions adds hex swatches.
+    Assigned taxonomy and Modiweek day slugs cannot be renamed/removed. Product
+    groups use transactions; media filesystem operations retain the existing
+    single-API-instance deployment assumption. Admin sessions use a new MongoDB
+    collection; color products remain in the Product collection. Color
+    galleries: colorVariants are embedded with unique names/slugs and 1–20 local
+    images each, up to 50 colors. defaultColor selects the card/default gallery;
+    images and productImages expose it for compatibility. Legacy shared
+    galleries are adapted without changing records. Explicit variant writes are
+    canonical. Legacy image-only edits update the default gallery. Inventory
+    stays product-level. Primary product identity: MongoDB _id is canonical;
+    slug supports SEO URLs. Existing MOD aliases remain as deprecated
+    compatibility data and are never removed automatically. New products and
+    duplicates do not generate custom IDs. Legacy non-sparse unique id indexes
+    require the documented opt-in index-only migration before multiple products
+    can omit id. Product price is the original price; finalPrice is the actual
+    selling price. Discounts are derived, never persisted or accepted from
+    clients as calculated prices. Missing discount fields default to disabled
+    without a migration. Product price is the original price; finalPrice is the
+    actual selling price. Discounts are derived, never persisted or accepted
+    from clients as calculated prices. Missing discount fields default to
+    disabled without a migration. Product price is the original price;
+    finalPrice is the actual selling price. Discounts are derived, never
+    persisted or accepted from clients as calculated prices. Missing discount
+    fields default to disabled without a migration. Product price is the
+    original price; finalPrice is the actual selling price. Discounts are
+    derived, never persisted or accepted from clients as calculated prices.
+    Missing discount fields default to disabled without a migration. Product
+    price is the original price; finalPrice is the actual selling price.
+    Discounts are derived, never persisted or accepted from clients as
+    calculated prices. Missing discount fields default to disabled without a
+    migration. Product price is the original price; finalPrice is the actual
+    selling price. Discounts are derived, never persisted or accepted from
+    clients as calculated prices. Missing discount fields default to disabled
+    without a migration."
+servers:
+  - url: http://localhost:5000
+paths:
+  /api/health:
+    get:
+      summary: Process liveness
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        example: ok
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+  /api/products:
+    get:
+      summary:
+        List products; combine filters; repeated and unknown query parameters
+        return 400
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: pants,pullovers
+        - name: collection
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: new-in,best-seller
+        - name: color
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Main product color slug only (legacy color names with spaces
+            accepted). Comma-separated OR selections, at most 20 tokens;
+            trim/case normalize and deduplicate. AND across filter types. Empty
+            tokens and repeated query keys are rejected.
+          example: black,white
+        - name: size
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: M,L
+        - name: day
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Existing Modiweek day slugs; combine with collection=modiweek.
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: monday,tuesday
+        - name: scopeCategory
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: pants
+        - name: scopeCollection
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: modiweek
+        - name: scopeDay
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: monday
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 50
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 200
+        - name: inStock
+          in: query
+          schema:
+            type: boolean
+          description:
+            "true: inStock flag and positive aggregate stockQuantity; false:
+            otherwise. Size inventory is aggregate, not per-size."
+        - name: onSale
+          in: query
+          schema:
+            type: boolean
+          description:
+            Valid enabled discount only. Disabled/missing discount fields count
+            as regular price.
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Nonempty literal, case-insensitive substring in name/description;
+            regex characters are escaped.
+          example: linen
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - newest
+              - oldest
+              - name_asc
+              - name_desc
+            default: newest
+          description:
+            Current-price/name/date ordering before pagination; ObjectId
+            ascending breaks ties.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+          description: Requested page; out-of-range valid pages return an empty array.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+          description: Page size. Facet endpoint validates but ignores page, limit and sort.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+                  pagination:
+                    $ref: "#/components/schemas/ProductPagination"
+              example:
+                success: true
+                data:
+                  - &a7
+                    _id: 507f1f77bcf86cd799439011
+                    productGroupId: 507f1f77bcf86cd799439011
+                    groupSlug: wrap-top
+                    name: Wrap Top - Black
+                    baseProductName: Wrap Top
+                    subtitle: Versatile Wrap Blouse
+                    slug: wrap-top-black
+                    price: 160
+                    currency: USD
+                    category: tops
+                    collections: &a1
+                      - new-in
+                    defaultColor: black
+                    images:
+                      - /images/wrap-top-black.webp
+                    description: An adjustable wrap top.
+                    careInstructions: Cold wash
+                    fitting: Relaxed
+                    sizes: &a3
+                      - S
+                      - M
+                      - L
+                    productDetails: &a4
+                      - Adjustable side tie
+                    productDetailsDescription: Reinforced seams and a breathable weave.
+                    shippingAndReturns: See the store shipping and returns policy.
+                    isNew: true
+                    isBestSeller: false
+                    productImages:
+                      - /images/wrap-top-black.webp
+                    colors:
+                      - Black
+                    stockQuantity: 10
+                    inStock: true
+                    colorCount: 2
+                    colorVariants: &a5
+                      - name: Black
+                        slug: black
+                        hex: "#000000"
+                        productId: 507f1f77bcf86cd799439011
+                        productName: Wrap Top - Black
+                        productSlug: wrap-top-black
+                        images:
+                          - /images/wrap-top-black.webp
+                        price: 160
+                        currency: USD
+                        discountEnabled: true
+                        discountPercentage: 20
+                        discountedPrice: 128
+                        finalPrice: 128
+                        discountAmount: 32
+                      - name: Cream
+                        slug: cream
+                        hex: "#FFFDD0"
+                        productId: 507f1f77bcf86cd799439012
+                        productName: Wrap Top - Cream
+                        productSlug: wrap-top-cream
+                        images: &a2
+                          - /images/wrap-top-cream.webp
+                        price: 160
+                        currency: USD
+                        discountEnabled: false
+                        discountPercentage: 0
+                        discountedPrice: null
+                        finalPrice: 160
+                        discountAmount: 0
+                    discountEnabled: true
+                    discountPercentage: 20
+                    discountedPrice: 128
+                    finalPrice: 128
+                    discountAmount: 32
+                    bundles:
+                      - name: Summer Essentials
+                        subtitle: A considered summer wardrobe
+                        slug: summer-essentials
+                        description: Existing pieces together
+                        images: &a33
+                          - /images/summer-bundle.webp
+                        price: 220
+                        currency: USD
+                        discountEnabled: true
+                        discountPercentage: 20
+                        isActive: true
+                        _id: 607f1f77bcf86cd799439011
+                        discountedPrice: 176
+                        finalPrice: 176
+                        discountAmount: 44
+                        individualOriginalPriceTotal: 250
+                        individualFinalPriceTotal: 250
+                        totalSavings: 74
+                        productCount: 2
+                        inStock: true
+                        availableQuantity: 8
+                  - _id: 507f1f77bcf86cd799439012
+                    productGroupId: 507f1f77bcf86cd799439011
+                    groupSlug: wrap-top
+                    name: Wrap Top - Cream
+                    baseProductName: Wrap Top
+                    subtitle: Versatile Wrap Blouse
+                    slug: wrap-top-cream
+                    price: 160
+                    currency: USD
+                    category: tops
+                    collections: *a1
+                    defaultColor: cream
+                    images: *a2
+                    description: An adjustable wrap top.
+                    careInstructions: Cold wash
+                    fitting: Relaxed
+                    sizes: *a3
+                    productDetails: *a4
+                    productDetailsDescription: Reinforced seams and a breathable weave.
+                    shippingAndReturns: See the store shipping and returns policy.
+                    isNew: true
+                    isBestSeller: false
+                    productImages: *a2
+                    colors:
+                      - Cream
+                    stockQuantity: 0
+                    inStock: false
+                    colorCount: 2
+                    colorVariants: *a5
+                    discountEnabled: false
+                    discountPercentage: 0
+                    discountedPrice: null
+                    finalPrice: 160
+                    discountAmount: 0
+                pagination:
+                  page: 1
+                  limit: 12
+                  total: 2
+                  totalPages: 1
+                  hasNextPage: false
+                  hasPrevPage: false
+        "400":
+          description:
+            Invalid pagination, selection, slug, boolean, price range or query
+            shape
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message: &a6
+                    type: string
+                  code: *a6
+                  requestId: *a6
+              example:
+                success: false
+                message: minPrice must not exceed maxPrice
+                code: REQUEST_FAILED
+                requestId: example-request-id
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": &a8
+          description:
+            "Database unavailable: HTTP 503, Retry-After: 3. Authentication and
+            data access have not been bypassed."
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 3
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: The database is temporarily unavailable. Please try again shortly.
+                code: DB_UNAVAILABLE
+                requestId: 550e8400-e29b-41d4-a716-446655440000
+      description: Public visibility and fixed scope, then OR-within/AND-across
+        selections/search, current-price filtering/counting, deterministic
+        sorting, pagination, and existing serialization. Independent colors are
+        never grouped. Existing response keys are preserved;
+        hasNextPage/hasPrevPage are additive. Category/collection route scope
+        cannot be escaped by query selections.
+  /api/products/{id}:
+    get:
+      summary: Get product by MongoDB _id, preserved legacy alias, or SEO slug
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+          example: 507f1f77bcf86cd799439011
+          description:
+            MongoDB _id is primary. Existing MOD aliases remain compatible.
+            Public reads also accept an SEO slug; a 24-hex value always means
+            _id, so use /api/products/slug/{slug} for an ambiguous slug.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+              example:
+                success: true
+                data: *a7
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+  /api/categories:
+    get:
+      summary: List all categories
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Category"
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+  /api/categories/{category}:
+    get:
+      summary: Get category details and products; filters remain scoped to this slug
+      parameters:
+        - in: path
+          name: category
+          required: true
+          schema:
+            type: string
+          example: tops
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: pants,pullovers
+        - name: collection
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: new-in,best-seller
+        - name: color
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Main product color slug only (legacy color names with spaces
+            accepted). Comma-separated OR selections, at most 20 tokens;
+            trim/case normalize and deduplicate. AND across filter types. Empty
+            tokens and repeated query keys are rejected.
+          example: black,white
+        - name: size
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: M,L
+        - name: day
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Existing Modiweek day slugs; combine with collection=modiweek.
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: monday,tuesday
+        - name: scopeCategory
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: pants
+        - name: scopeCollection
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: modiweek
+        - name: scopeDay
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: monday
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 50
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 200
+        - name: inStock
+          in: query
+          schema:
+            type: boolean
+          description:
+            "true: inStock flag and positive aggregate stockQuantity; false:
+            otherwise. Size inventory is aggregate, not per-size."
+        - name: onSale
+          in: query
+          schema:
+            type: boolean
+          description:
+            Valid enabled discount only. Disabled/missing discount fields count
+            as regular price.
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Nonempty literal, case-insensitive substring in name/description;
+            regex characters are escaped.
+          example: linen
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - newest
+              - oldest
+              - name_asc
+              - name_desc
+            default: newest
+          description:
+            Current-price/name/date ordering before pagination; ObjectId
+            ascending breaks ties.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+          description: Requested page; out-of-range valid pages return an empty array.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+          description: Page size. Facet endpoint validates but ignores page, limit and sort.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      category:
+                        $ref: "#/components/schemas/Category"
+                      products:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Product"
+                  pagination:
+                    $ref: "#/components/schemas/ProductPagination"
+        "400":
+          description:
+            Invalid pagination, selection, slug, boolean, price range or query
+            shape
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message: *a6
+                  code: *a6
+                  requestId: *a6
+              example:
+                success: false
+                message: minPrice must not exceed maxPrice
+                code: REQUEST_FAILED
+                requestId: example-request-id
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+      description: Public visibility and fixed scope, then OR-within/AND-across
+        selections/search, current-price filtering/counting, deterministic
+        sorting, pagination, and existing serialization. Independent colors are
+        never grouped. Existing response keys are preserved;
+        hasNextPage/hasPrevPage are additive. Category/collection route scope
+        cannot be escaped by query selections.
+  /api/collections:
+    get:
+      summary: List all collections
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Collection"
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+  /api/collections/{collection}:
+    get:
+      summary: Get collection details and products; filters remain scoped to this slug
+      parameters:
+        - in: path
+          name: collection
+          required: true
+          schema:
+            type: string
+          example: essentials
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: pants,pullovers
+        - name: collection
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: new-in,best-seller
+        - name: color
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Main product color slug only (legacy color names with spaces
+            accepted). Comma-separated OR selections, at most 20 tokens;
+            trim/case normalize and deduplicate. AND across filter types. Empty
+            tokens and repeated query keys are rejected.
+          example: black,white
+        - name: size
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: M,L
+        - name: day
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Existing Modiweek day slugs; combine with collection=modiweek.
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: monday,tuesday
+        - name: scopeCategory
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: pants
+        - name: scopeCollection
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: modiweek
+        - name: scopeDay
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: monday
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 50
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 200
+        - name: inStock
+          in: query
+          schema:
+            type: boolean
+          description:
+            "true: inStock flag and positive aggregate stockQuantity; false:
+            otherwise. Size inventory is aggregate, not per-size."
+        - name: onSale
+          in: query
+          schema:
+            type: boolean
+          description:
+            Valid enabled discount only. Disabled/missing discount fields count
+            as regular price.
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Nonempty literal, case-insensitive substring in name/description;
+            regex characters are escaped.
+          example: linen
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - newest
+              - oldest
+              - name_asc
+              - name_desc
+            default: newest
+          description:
+            Current-price/name/date ordering before pagination; ObjectId
+            ascending breaks ties.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+          description: Requested page; out-of-range valid pages return an empty array.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+          description: Page size. Facet endpoint validates but ignores page, limit and sort.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      collection:
+                        $ref: "#/components/schemas/Collection"
+                      products:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Product"
+                  pagination:
+                    $ref: "#/components/schemas/ProductPagination"
+        "400":
+          description:
+            Invalid pagination, selection, slug, boolean, price range or query
+            shape
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message: *a6
+                  code: *a6
+                  requestId: *a6
+              example:
+                success: false
+                message: minPrice must not exceed maxPrice
+                code: REQUEST_FAILED
+                requestId: example-request-id
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+      description: Public visibility and fixed scope, then OR-within/AND-across
+        selections/search, current-price filtering/counting, deterministic
+        sorting, pagination, and existing serialization. Independent colors are
+        never grouped. Existing response keys are preserved;
+        hasNextPage/hasPrevPage are additive. Category/collection route scope
+        cannot be escaped by query selections.
+  /api/auth/register:
+    post:
+      summary: Register normalized unique email; returns JWT and safe user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                  description: At most 72 UTF-8 bytes
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+            example:
+              name: Jane Doe
+              email: jane@example.com
+              password: SecurePassword123
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                      user:
+                        $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+  /api/auth/login:
+    post:
+      summary: Login; JWT expiry comes from JWT_EXPIRES_IN (default 7d)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 1
+            example:
+              email: jane@example.com
+              password: SecurePassword123
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      token:
+                        type: string
+                      user:
+                        $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+  /api/auth/me:
+    get:
+      summary: Get current authenticated user without passwordHash
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": *a8
+  /api/payment/checkout:
+    post:
+      summary:
+        "Simulated checkout: legacy product preview or transactional typed
+        product/bundle purchase"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - paymentMethod
+                - items
+              properties:
+                paymentMethod:
+                  type: string
+                  enum:
+                    - demo
+                idempotencyKey:
+                  type: string
+                  minLength: 16
+                  maxLength: 100
+                  pattern: ^[a-zA-Z0-9-]+$
+                  description:
+                    Required for typed product or bundle items. Keep unchanged on
+                    retries.
+                items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    oneOf:
+                      - type: object
+                        additionalProperties: false
+                        required:
+                          - productId
+                          - quantity
+                        properties:
+                          productId: &a9
+                            type: string
+                          quantity:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                      - type: object
+                        additionalProperties: false
+                        required:
+                          - type
+                          - productId
+                          - quantity
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                              - product
+                          productId: &a10
+                            type: string
+                            pattern: ^[a-fA-F0-9]{24}$
+                          quantity:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          size: *a9
+                      - type: object
+                        additionalProperties: false
+                        required:
+                          - type
+                          - bundleId
+                          - quantity
+                        properties:
+                          type:
+                            type: string
+                            enum:
+                              - bundle
+                          bundleId: *a10
+                          quantity:
+                            type: integer
+                            minimum: 1
+                            maximum: 100
+                          sizes:
+                            type: object
+                            additionalProperties: *a9
+                            description:
+                              Optional product ObjectId to offered size. Existing inventory is
+                              aggregate, not per size.
+            example:
+              paymentMethod: demo
+              idempotencyKey: checkout-unique-key-123456
+              items:
+                - type: product
+                  productId: 507f1f77bcf86cd799439011
+                  quantity: 1
+                - type: bundle
+                  bundleId: 607f1f77bcf86cd799439011
+                  quantity: 2
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentResult"
+              example:
+                success: true
+                paymentId: DEMO-123456
+                status: success
+                total: 130
+                currency: USD
+                message: Demo payment completed successfully
+        "400": &a27
+          description: Validation error, duplicate membership, invalid price or
+            publication needs two products and image
+        "401": &a28
+          description: Authentication required
+        "403": &a29
+          description: Admin/CSRF/origin check failed
+        "404": &a30
+          description: Record not found or inactive public bundle
+        "409": &a31
+          description:
+            Duplicate slug, relationship conflict, insufficient stock or
+            changed idempotency payload
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503": &a32
+          description: Database, index setup, or replica-set transaction support
+            unavailable; no partial writes
+      description: "Legacy items without type/idempotencyKey retain existing
+        no-deduction simulation. New typed carts require idempotencyKey: current
+        MongoDB prices, aggregate overlapping inventory, atomic deduction and
+        immutable receipt snapshots. User-scoped identical retries return the
+        same payment; changed payload with same key returns 409. Requires
+        replica set and explicit new-index setup. No real payment provider.
+        Zero-price checkout supported."
+  /api/admin/auth/login:
+    post:
+      tags:
+        - Administration
+      summary: "Admin login: 20 attempts per IP per 15 min; persistent HttpOnly
+        SameSite=Strict cookie (Secure in production)"
+      security: []
+      parameters:
+        - in: header
+          name: X-Admin-Request
+          required: true
+          schema:
+            type: string
+            enum:
+              - modimal-dashboard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              additionalProperties: false
+              properties:
+                email:
+                  type: string
+                  format: email
+                password: &a19
+                  type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/AdminSession"
+              example:
+                success: true
+                data:
+                  user:
+                    id: example
+                    name: Catalog Manager
+                    email: admin@example.com
+                    role: admin
+                  csrfToken: 64-hex-character-random-token
+                  expiresAt: 1794587400000
+        "400": &a11
+          description: Invalid fields, references or uploads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401": &a12
+          description: Invalid credentials or expired session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403": &a13
+          description: Admin role, origin, request header or CSRF failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404": &a14
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409": &a15
+          description: Duplicate ID/slug, assigned taxonomy/day slug, or referenced image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413": &a16
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429": &a17
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500": &a18
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503": *a8
+      description: Persistent MongoDB-backed signed HttpOnly cookie session.
+        Idle/absolute lifetimes are independently configurable for development
+        and production, with bounded rolling renewal. CSRF remains
+        session-bound. Temporary database/API failures return 503/500, do not
+        clear cookies, and must not be treated as logout. Stable JWT_SECRET is
+        required across restarts.
+  /api/admin/auth/me:
+    get:
+      tags:
+        - Administration
+      summary: Current admin profile, expiry and CSRF token
+      security:
+        - adminCookie: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/AdminSession"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+      description: Persistent MongoDB-backed signed HttpOnly cookie session.
+        Idle/absolute lifetimes are independently configurable for development
+        and production, with bounded rolling renewal. CSRF remains
+        session-bound. Temporary database/API failures return 503/500, do not
+        clear cookies, and must not be treated as logout. Stable JWT_SECRET is
+        required across restarts.
+  /api/admin/auth/logout:
+    post:
+      tags:
+        - Administration
+      summary: Clear cookie and revoke ALL admin sessions for this user
+      security:
+        - adminCookie: []
+      parameters:
+        - &a20
+          in: header
+          name: X-CSRF-Token
+          required: true
+          schema: *a19
+          description: Copy data.csrfToken from admin login or GET /api/admin/auth/me
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data: &a21
+                    type: object
+                    properties:
+                      message: *a19
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/dashboard/stats:
+    get:
+      tags:
+        - Administration
+      summary: Live MongoDB catalog statistics; low stock means quantity 1 through 5
+      security:
+        - adminCookie: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/DashboardStats"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/products:
+    get:
+      tags:
+        - Administration
+      summary: Search/filter/sort/paginate products; same query parameters as public API
+      security:
+        - adminCookie: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: pants,pullovers
+        - name: collection
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: new-in,best-seller
+        - name: color
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Main product color slug only (legacy color names with spaces
+            accepted). Comma-separated OR selections, at most 20 tokens;
+            trim/case normalize and deduplicate. AND across filter types. Empty
+            tokens and repeated query keys are rejected.
+          example: black,white
+        - name: size
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: M,L
+        - name: day
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Existing Modiweek day slugs; combine with collection=modiweek.
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: monday,tuesday
+        - name: scopeCategory
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: pants
+        - name: scopeCollection
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: modiweek
+        - name: scopeDay
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: monday
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 50
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 200
+        - name: inStock
+          in: query
+          schema:
+            type: boolean
+          description:
+            "true: inStock flag and positive aggregate stockQuantity; false:
+            otherwise. Size inventory is aggregate, not per-size."
+        - name: onSale
+          in: query
+          schema:
+            type: boolean
+          description:
+            Valid enabled discount only. Disabled/missing discount fields count
+            as regular price.
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Nonempty literal, case-insensitive substring in name/description;
+            regex characters are escaped.
+          example: linen
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - newest
+              - oldest
+              - name_asc
+              - name_desc
+            default: newest
+          description:
+            Current-price/name/date ordering before pagination; ObjectId
+            ascending breaks ties.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+          description: Requested page; out-of-range valid pages return an empty array.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+          description: Page size. Facet endpoint validates but ignores page, limit and sort.
+        - name: grouped
+          in: query
+          schema:
+            type: string
+            enum:
+              - "true"
+          description: Deprecated compatibility flag; rows remain independent products.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+                  pagination:
+                    $ref: "#/components/schemas/ProductPagination"
+        "400":
+          description:
+            Invalid pagination, selection, slug, boolean, price range or query
+            shape
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message: *a6
+                  code: *a6
+                  requestId: *a6
+              example:
+                success: false
+                message: minPrice must not exceed maxPrice
+                code: REQUEST_FAILED
+                requestId: example-request-id
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+      description: Public visibility and fixed scope, then OR-within/AND-across
+        selections/search, current-price filtering/counting, deterministic
+        sorting, pagination, and existing serialization. Independent colors are
+        never grouped. Existing response keys are preserved;
+        hasNextPage/hasPrevPage are additive. Category/collection route scope
+        cannot be escaped by query selections.
+    post:
+      tags:
+        - Administration
+      summary:
+        Create product; verify all relationships and images; synchronize Best
+        seller membership
+      security:
+        - adminCookie: []
+      parameters:
+        - *a20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductWrite"
+            example:
+              name: Wrap Top
+              slug: wrap-top
+              description: An adjustable wrap top.
+              price: 160
+              currency: USD
+              discountEnabled: true
+              discountPercentage: 20
+              category: top-and-blouses
+              collections: []
+              images:
+                - /images/wrap-top-black.webp
+              colors:
+                - Black
+              sizes:
+                - S
+                - M
+              stockQuantity: 10
+              careInstructions: Cold wash
+              fitting: Relaxed
+              shippingAndReturns: See store policy.
+              productDetails:
+                - Adjustable side tie
+              isNew: false
+              isBestSeller: false
+              inStock: true
+              colorVariants:
+                - name: Black
+                  slug: black
+                  hex: "#000000"
+                  images:
+                    - /images/wrap-top-black.webp
+              defaultColor: black
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+      description:
+        Enter common information once and create one independent Product
+        per color using transactions. Names use {baseProductName} - {colorName};
+        each has a unique ObjectId, URL and own gallery. Information is
+        initially copied, then independently editable. Starting stock belongs
+        only to the chosen default color; other colors begin at zero. Reuse
+        creationKey on retries. Standalone MongoDB returns 503 for
+        multi-document creation without partial writes. Discount configuration
+        is initially copied to each color, then independently editable.
+        Calculated price fields are rejected in requests.
+  /api/admin/products/{id}:
+    get:
+      tags:
+        - Administration
+      summary: Get product by primary MongoDB _id (legacy aliases remain supported)
+      security:
+        - adminCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: *a19
+          description:
+            MongoDB _id is primary. Existing MOD aliases remain compatible.
+            Public reads also accept an SEO slug; a 24-hex value always means
+            _id, so use /api/products/slug/{slug} for an ambiguous slug.
+          example: 507f1f77bcf86cd799439011
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+    patch:
+      tags:
+        - Administration
+      summary:
+        Update product by _id; MongoDB identity and existing legacy alias are
+        immutable; stock zero forces unavailable; changes visible immediately
+      security:
+        - adminCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: *a19
+          description:
+            MongoDB _id is primary. Existing MOD aliases remain compatible.
+            Public reads also accept an SEO slug; a 24-hex value always means
+            _id, so use /api/products/slug/{slug} for an ambiguous slug.
+          example: 507f1f77bcf86cd799439011
+        - *a20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  pattern: ^MOD-\d{3,}$
+                  deprecated: true
+                  description:
+                    Optional legacy import alias only; not generated. Existing stored
+                    values are retained and immutable.
+                name:
+                  type: string
+                  example: Linen Wrap Top
+                  maxLength: 223
+                slug:
+                  type: string
+                  description: Generated from name if omitted on create
+                description:
+                  type: string
+                  example:
+                    "Educational demo: linen wrap top. A versatile piece for a considered
+                    everyday wardrobe."
+                price:
+                  type: number
+                  example: 65
+                  description:
+                    Original undiscounted USD price; the only writable original-price
+                    field. Non-negative, maximum 100000, at most two decimal
+                    places. finalPrice is the actual selling price.
+                currency:
+                  type: string
+                  example: USD
+                category:
+                  type: string
+                  example: tops
+                collections:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - essentials
+                    - best-sellers
+                images:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - /images/linen-wrap-top-front.svg
+                    - /images/linen-wrap-top-detail.svg
+                  description:
+                    Backward-compatible default color gallery. images[0] is the product
+                    card image.
+                colors:
+                  type: array
+                  items:
+                    oneOf:
+                      - type: string
+                      - $ref: "#/components/schemas/Color"
+                sizes:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - XS
+                    - S
+                    - M
+                    - L
+                    - XL
+                inStock:
+                  type: boolean
+                  example: true
+                stockQuantity:
+                  type: number
+                  example: 10
+                careInstructions:
+                  type: string
+                  example: Cold gentle wash. Air dry. Follow garment label.
+                fitting:
+                  type: string
+                  example: Relaxed fit
+                productDetails:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - Demo garment design
+                    - Available in multiple colors
+                    - Sizes XS through XL
+                shippingAndReturns:
+                  type: string
+                  example:
+                    "Demo policy: shipping in 3-5 business days. Unworn items returnable
+                    within 30 days."
+                isBestSeller:
+                  type: boolean
+                  example: true
+                isNew:
+                  type: boolean
+                  example: false
+                modiweekDays:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - sunday
+                productDetailsDescription:
+                  type: string
+                  maxLength: 5000
+                  description:
+                    Optional multiline product-specific text for the storefront Product
+                    Detail accordion. Independent of the existing productDetails
+                    array; omit to preserve it on PATCH, or send an empty string
+                    to clear it.
+                  example: |-
+                    Soft, breathable linen with a relaxed silhouette.
+                    Finished with a side tie and reinforced seams.
+                subtitle:
+                  type: string
+                  maxLength: 200
+                  description:
+                    Optional short product subtitle, independent of description and
+                    productDetailsDescription. Included in public/admin product
+                    lists and details when stored. Omit on PATCH to preserve the
+                    value, or send an empty string to clear it.
+                  example: Versatile Wrap Blouse
+                colorVariants:
+                  type: array
+                  minItems: 1
+                  maxItems: 50
+                  items:
+                    $ref: "#/components/schemas/ColorVariant"
+                  description:
+                    All color galleries in one response. Legacy shared galleries are
+                    adapted at read time without a database migration.
+                defaultColor:
+                  type: string
+                  description:
+                    Must match a colorVariants slug; defaults to the first variant on
+                    create if omitted.
+                  example: dusty-blue
+                productImages:
+                  type: array
+                  items:
+                    type: string
+                  example:
+                    - /images/linen-wrap-top-front.svg
+                    - /images/linen-wrap-top-detail.svg
+                  description:
+                    "Compatibility alias of images: the default color gallery. Legacy
+                    writes may use this instead of images."
+                productGroupId:
+                  type: string
+                  readOnly: true
+                  description:
+                    Shared logical product group ObjectId. Each color retains its own
+                    _id and stock.
+                groupSlug:
+                  type: string
+                  readOnly: true
+                  description:
+                    Creation-time URL prefix for related colors; does not synchronize
+                    product URLs or other data.
+                colorCount:
+                  type: integer
+                  readOnly: true
+                baseProductName:
+                  type: string
+                  readOnly: true
+                  description:
+                    Creation naming metadata; each product name remains independently
+                    editable.
+                discountEnabled:
+                  type: boolean
+                  default: false
+                  description: Enable this independent product's percentage discount.
+                discountPercentage:
+                  type: number
+                  minimum: 0
+                  maximum: 100
+                  default: 0
+                  description:
+                    Finite percentage. Must be greater than zero when enabled; 100% is
+                    supported by the simulated checkout. Disabled configuration
+                    never changes finalPrice.
+                bundleIds: &a44
+                  type: array
+                  maxItems: 100
+                  uniqueItems: true
+                  items: *a10
+                  description:
+                    Set desired bundle memberships for this product. Unchanged members
+                    keep quantity/order. Removing from an active two-product
+                    bundle returns 409. Omit to preserve.
+              additionalProperties: false
+            example:
+              price: 160
+              discountEnabled: true
+              discountPercentage: 20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+      description:
+        Update only the Product identified by _id. Never propagates fields,
+        rewrites siblings, or generates products. A related product accepts only
+        its own color descriptor; use the explicit add-color endpoint to create
+        a sibling. Price, category, collections, name, stock, descriptions and
+        all business fields remain independent. Legacy embedded alternatives are
+        preserved until an explicitly approved migration. Omitted discount
+        fields are preserved. Enabled discounts require a finite percentage
+        greater than zero and at most 100. Calculated price fields are rejected.
+    delete:
+      tags:
+        - Administration
+      summary: Delete product; retain images for separate cleanup
+      security:
+        - adminCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: *a19
+          description:
+            MongoDB _id is primary. Existing MOD aliases remain compatible.
+            Public reads also accept an SEO slug; a 24-hex value always means
+            _id, so use /api/products/slug/{slug} for an ambiguous slug.
+          example: 507f1f77bcf86cd799439011
+        - *a20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data: *a21
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+      description:
+        Archive only the specified color, retaining its record, inventory
+        count, external references and images; never delete its group.
+  /api/admin/products/{id}/duplicate:
+    post:
+      tags:
+        - Administration
+      summary: Duplicate product with new MongoDB _id and slug; no custom ID
+        generated; share image references
+      security:
+        - adminCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: *a19
+          description:
+            MongoDB _id is primary. Existing MOD aliases remain compatible.
+            Public reads also accept an SEO slug; a 24-hex value always means
+            _id, so use /api/products/slug/{slug} for an ambiguous slug.
+          example: 507f1f77bcf86cd799439011
+        - *a20
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+      description:
+        undefined Original price and discount configuration are copied
+        once; selling prices are derived by the backend and remain independent.
+  /api/admin/categories:
+    get:
+      tags:
+        - Administration
+      summary: List categories with product counts
+      security:
+        - adminCookie: []
+      parameters:
+        - &a23
+          in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 200
+        - &a24
+          in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - &a25
+          in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        description:
+                          type: string
+                        image:
+                          type: string
+                        productsCount:
+                          type: integer
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+    post:
+      tags:
+        - Administration
+      summary: Create categories with unique slug and existing local images
+      security:
+        - adminCookie: []
+      parameters:
+        - *a20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                  description: Generated if omitted on create; cannot change while assigned
+                description:
+                  type: string
+                image:
+                  type: string
+              additionalProperties: false
+              required:
+                - name
+                - description
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Category"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/categories/{id}:
+    patch:
+      tags:
+        - Administration
+      summary:
+        Update by MongoDB _id; assigned slugs and assigned Modiweek days are
+        protected
+      security:
+        - adminCookie: []
+      parameters:
+        - &a22
+          in: path
+          name: id
+          required: true
+          schema: *a19
+        - *a20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                  description: Generated if omitted on create; cannot change while assigned
+                description:
+                  type: string
+                image:
+                  type: string
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Category"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+    delete:
+      tags:
+        - Administration
+      summary: Delete only if no products reference this record
+      security:
+        - adminCookie: []
+      parameters:
+        - *a22
+        - *a20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data: *a21
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/collections:
+    get:
+      tags:
+        - Administration
+      summary: List collections with product counts
+      security:
+        - adminCookie: []
+      parameters:
+        - *a23
+        - *a24
+        - *a25
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        description:
+                          type: string
+                        image:
+                          type: string
+                        headerImage:
+                          type: string
+                        items:
+                          type: array
+                          items:
+                            $ref: "#/components/schemas/Day"
+                        productsCount:
+                          type: integer
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+    post:
+      tags:
+        - Administration
+      summary: Create collections with unique slug and existing local images
+      security:
+        - adminCookie: []
+      parameters:
+        - *a20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                  description: Generated if omitted on create; cannot change while assigned
+                description:
+                  type: string
+                image:
+                  type: string
+                headerImage:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Day"
+              additionalProperties: false
+              required:
+                - name
+                - description
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Collection"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/collections/{id}:
+    patch:
+      tags:
+        - Administration
+      summary:
+        Update by MongoDB _id; assigned slugs and assigned Modiweek days are
+        protected
+      security:
+        - adminCookie: []
+      parameters:
+        - *a22
+        - *a20
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                slug:
+                  type: string
+                  description: Generated if omitted on create; cannot change while assigned
+                description:
+                  type: string
+                image:
+                  type: string
+                headerImage:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/Day"
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Collection"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+    delete:
+      tags:
+        - Administration
+      summary: Delete only if no products reference this record
+      security:
+        - adminCookie: []
+      parameters:
+        - *a22
+        - *a20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data: *a21
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/users:
+    get:
+      tags:
+        - Administration
+      summary: Search read-only safe users; no promotion or deletion API
+      security:
+        - adminCookie: []
+      parameters:
+        - *a23
+        - *a24
+        - *a25
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ManagedUser"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/uploads:
+    get:
+      tags:
+        - Administration
+      summary:
+        List managed uploads; metadata and reference status; excludes legacy
+        assets
+      security:
+        - adminCookie: []
+      parameters:
+        - *a23
+        - *a24
+        - *a25
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Media"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+    post:
+      tags:
+        - Administration
+      summary:
+        Upload up to 8 PNG/JPEG/WebP files; 5 MB each; 25 MP max; decoded and
+        re-encoded; SVG rejected
+      security:
+        - adminCookie: []
+      parameters:
+        - *a20
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - images
+              properties:
+                hint:
+                  type: string
+                  maxLength: 120
+                  example: header-sunday
+                images:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Media"
+              example:
+                success: true
+                data:
+                  - id: upload-header-sunday-550e8400-e29b-41d4-a716-446655440000.webp
+                    filename: upload-header-sunday-550e8400-e29b-41d4-a716-446655440000.webp
+                    url: /images/upload-header-sunday-550e8400-e29b-41d4-a716-446655440000.webp
+                    size: 48201
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/admin/uploads/{id}:
+    delete:
+      tags:
+        - Administration
+      summary:
+        Delete only managed, unreferenced uploads; reject path traversal and
+        legacy files
+      security:
+        - adminCookie: []
+      parameters:
+        - *a22
+        - *a20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data: *a21
+        "400": *a11
+        "401": *a12
+        "403": *a13
+        "404": *a14
+        "409": *a15
+        "413": *a16
+        "429": *a17
+        "500": *a18
+        "503": *a8
+  /api/ready:
+    get:
+      summary:
+        "Database readiness: verified authenticated MongoDB ping; safe to retry
+        explicitly"
+      responses:
+        "200":
+          description: Database ready
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: object
+                    properties:
+                      status:
+                        type: string
+                        enum:
+                          - ready
+                      database:
+                        type: string
+                        enum:
+                          - connected
+        "503": *a8
+  /api/products/slug/{slug}:
+    get:
+      summary: Get product by explicit SEO slug
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema:
+            type: string
+            maxLength: 120
+            pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          example: linen-wrap-top
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+              example:
+                success: true
+                data: *a7
+        "400":
+          description: Invalid input or query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Invalid input or query
+        "401":
+          description: Missing, invalid, expired token or invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Missing, invalid, expired token or invalid credentials
+        "403":
+          description: CORS origin rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: CORS origin rejected
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Resource not found
+        "409":
+          description: Duplicate email or insufficient stock
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Duplicate email or insufficient stock
+        "413":
+          description: JSON body exceeds 256 KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: JSON body exceeds 256 KB
+        "429":
+          description: Too many login/register requests (30 per IP per 15 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Too many login/register requests (30 per IP per 15 minutes)
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: Internal server error
+        "503":
+          description:
+            "Database unavailable: HTTP 503, Retry-After: 3. Authentication and
+            data access have not been bypassed."
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 3
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: The database is temporarily unavailable. Please try again shortly.
+                code: DB_UNAVAILABLE
+                requestId: 550e8400-e29b-41d4-a716-446655440000
+  /api/admin/products/{id}/colors:
+    post:
+      tags:
+        - Administration
+      summary: Create one additional independent related color product
+      security:
+        - adminCookie: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: &a26
+            type: string
+          description:
+            MongoDB _id is primary. Existing MOD aliases remain compatible.
+            Public reads also accept an SEO slug; a 24-hex value always means
+            _id, so use /api/products/slug/{slug} for an ambiguous slug.
+          example: 507f1f77bcf86cd799439011
+        - in: header
+          name: X-CSRF-Token
+          required: true
+          schema: *a26
+          description: Copy data.csrfToken from admin login or GET /api/admin/auth/me
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: "#/components/schemas/Product"
+        "400":
+          description: Invalid fields, references or uploads
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Invalid credentials or expired session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Admin role, origin, request header or CSRF failure
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Resource not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Duplicate ID/slug, assigned taxonomy/day slug, or referenced image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Request too large
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Internal error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description:
+            "Database unavailable: HTTP 503, Retry-After: 3. Authentication and
+            data access have not been bypassed."
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                example: 3
+            X-Request-ID:
+              schema:
+                type: string
+                format: uuid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                success: false
+                message: The database is temporarily unavailable. Please try again shortly.
+                code: DB_UNAVAILABLE
+                requestId: 550e8400-e29b-41d4-a716-446655440000
+      description:
+        Copies the selected product's current information once, creates
+        only the new color, starts stock at zero and never modifies existing
+        documents. Requires an existing productGroupId; legacy products require
+        the explicitly approved migration first. A creationKey makes retries
+        idempotent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - slug
+                - hex
+                - images
+              properties:
+                name: &a46
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  example: Dusty Blue
+                slug: &a47
+                  type: string
+                  maxLength: 120
+                  pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+                  description: Unique within this product
+                  example: dusty-blue
+                hex: &a48
+                  type: string
+                  pattern: ^#[0-9a-fA-F]{6}$
+                  example: "#557799"
+                images: &a49
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  uniqueItems: true
+                  items:
+                    type: string
+                    pattern: ^/images/[a-z0-9-]+\.(svg|png|jpg|jpeg|webp)$
+                  description:
+                    Existing local backend image URLs in display order. First image is
+                    primary for this color.
+                productSlug: &a50
+                  type: string
+                  maxLength: 120
+                  description:
+                    Optional unique product URL slug for this color. Generated from
+                    base slug and color when omitted on creation.
+                creationKey: &a43
+                  type: string
+                  format: uuid
+                  description: Create-only idempotency key; reuse for retries of the same payload.
+            example:
+              name: Copper
+              slug: copper
+              hex: "#B87333"
+              images:
+                - /images/wrap-top-copper.webp
+              creationKey: 6e3fe4e9-171d-4de4-9e50-1535b16d33bf
+  /api/bundles:
+    get:
+      summary: List active published bundles
+      tags:
+        - Bundles
+      security: []
+      parameters:
+        - &a34
+          name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+        - &a35
+          name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - &a36
+          name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+        - &a37
+          name: inStock
+          in: query
+          schema:
+            type: boolean
+          description:
+            Applied before pagination; availability is derived from current
+            member stock
+        - &a38
+          name: onSale
+          in: query
+          schema:
+            type: boolean
+          description:
+            Applied before pagination; availability is derived from current
+            member stock
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: &a39
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BundleSummary"
+                  pagination:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      limit:
+                        type: integer
+                      total:
+                        type: integer
+                      totalPages:
+                        type: integer
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+  /api/bundles/{id}:
+    get:
+      summary: Get bundle and compact included products
+      tags:
+        - Bundles
+      security: []
+      parameters:
+        - &a40
+          name: id
+          in: path
+          required: true
+          schema: *a9
+          description: MongoDB ObjectId or existing bundle slug
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/Bundle"
+              example:
+                success: true
+                data:
+                  name: Summer Essentials
+                  subtitle: A considered summer wardrobe
+                  slug: summer-essentials
+                  description: Existing pieces together
+                  images: *a33
+                  price: 220
+                  currency: USD
+                  discountEnabled: true
+                  discountPercentage: 20
+                  isActive: true
+                  _id: 607f1f77bcf86cd799439011
+                  discountedPrice: 176
+                  finalPrice: 176
+                  discountAmount: 44
+                  individualOriginalPriceTotal: 250
+                  individualFinalPriceTotal: 250
+                  totalSavings: 74
+                  productCount: 2
+                  inStock: true
+                  availableQuantity: 8
+                  products:
+                    - productId: 507f1f77bcf86cd799439011
+                      quantity: 1
+                      product:
+                        _id: 507f1f77bcf86cd799439011
+                        name: Linen Shirt - White
+                        slug: linen-shirt-white
+                        price: 90
+                        finalPrice: 90
+                        images:
+                          - /images/linen-shirt.webp
+                    - productId: 507f1f77bcf86cd799439012
+                      quantity: 2
+                      product:
+                        _id: 507f1f77bcf86cd799439012
+                        name: Wide Leg Pants - Beige
+                        slug: linen-pants-beige
+                        price: 80
+                        finalPrice: 80
+                        images:
+                          - /images/linen-pants.webp
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+  /api/admin/bundles:
+    get:
+      summary: List all bundles
+      tags:
+        - Admin Bundles
+      security:
+        - adminCookie: []
+      parameters:
+        - *a34
+        - *a35
+        - *a36
+        - *a37
+        - *a38
+        - name: isActive
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema: *a39
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+    post:
+      summary: Create a bundle from existing products
+      tags:
+        - Admin Bundles
+      security:
+        - adminCookie: []
+      parameters:
+        - &a41
+          name: X-CSRF-Token
+          in: header
+          required: true
+          schema: *a9
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BundleWrite"
+            example:
+              name: Summer Essentials
+              subtitle: A considered summer wardrobe
+              slug: summer-essentials
+              description: Existing pieces together
+              images: *a33
+              products:
+                - productId: 507f1f77bcf86cd799439011
+                  quantity: 1
+                - productId: 507f1f77bcf86cd799439012
+                  quantity: 2
+              price: 220
+              currency: USD
+              discountEnabled: true
+              discountPercentage: 20
+              isActive: true
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/Bundle"
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+  /api/admin/bundles/{id}:
+    get:
+      summary: Get bundle and compact included products
+      tags:
+        - Admin Bundles
+      security:
+        - adminCookie: []
+      parameters:
+        - *a40
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/Bundle"
+              example:
+                success: true
+                data:
+                  name: Summer Essentials
+                  subtitle: A considered summer wardrobe
+                  slug: summer-essentials
+                  description: Existing pieces together
+                  images: *a33
+                  price: 220
+                  currency: USD
+                  discountEnabled: true
+                  discountPercentage: 20
+                  isActive: true
+                  _id: 607f1f77bcf86cd799439011
+                  discountedPrice: 176
+                  finalPrice: 176
+                  discountAmount: 44
+                  individualOriginalPriceTotal: 250
+                  individualFinalPriceTotal: 250
+                  totalSavings: 74
+                  productCount: 2
+                  inStock: true
+                  availableQuantity: 8
+                  products:
+                    - productId: 507f1f77bcf86cd799439011
+                      quantity: 1
+                      product:
+                        _id: 507f1f77bcf86cd799439011
+                        name: Linen Shirt - White
+                        slug: linen-shirt-white
+                        price: 90
+                        finalPrice: 90
+                        images:
+                          - /images/linen-shirt.webp
+                    - productId: 507f1f77bcf86cd799439012
+                      quantity: 2
+                      product:
+                        _id: 507f1f77bcf86cd799439012
+                        name: Wide Leg Pants - Beige
+                        slug: linen-pants-beige
+                        price: 80
+                        finalPrice: 80
+                        images:
+                          - /images/linen-pants.webp
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+    patch:
+      summary: Update bundle or activate/deactivate it
+      tags:
+        - Admin Bundles
+      security:
+        - adminCookie: []
+      parameters:
+        - *a40
+        - *a41
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BundlePatch"
+            example:
+              discountEnabled: true
+              discountPercentage: 20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/Bundle"
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+    delete:
+      summary: Delete bundle; retain products and media
+      tags:
+        - Admin Bundles
+      security:
+        - adminCookie: []
+      parameters:
+        - *a40
+        - *a41
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+      description: Deletes only the Bundle document and its canonical memberships.
+  /api/bundles/slug/{slug}:
+    get:
+      summary: Get active bundle by SEO slug
+      tags:
+        - Bundles
+      security: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: *a9
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/Bundle"
+        "400": *a27
+        "401": *a28
+        "403": *a29
+        "404": *a30
+        "409": *a31
+        "503": *a32
+  /api/products/filters:
+    get:
+      summary: Dynamic self-excluding product filter options
+      tags:
+        - Products
+      security: []
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: pants,pullovers
+        - name: collection
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: new-in,best-seller
+        - name: color
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Main product color slug only (legacy color names with spaces
+            accepted). Comma-separated OR selections, at most 20 tokens;
+            trim/case normalize and deduplicate. AND across filter types. Empty
+            tokens and repeated query keys are rejected.
+          example: black,white
+        - name: size
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: M,L
+        - name: day
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Existing Modiweek day slugs; combine with collection=modiweek.
+            Comma-separated OR selections, at most 20 tokens; trim/case
+            normalize and deduplicate. AND across filter types. Empty tokens and
+            repeated query keys are rejected.
+          example: monday,tuesday
+        - name: scopeCategory
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: pants
+        - name: scopeCollection
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: modiweek
+        - name: scopeDay
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+          description:
+            Optional single fixed landing-page slug. Always retained during
+            facet self-exclusion; intersects selectable filters.
+          example: monday
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 50
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+            minimum: 0
+            maximum: 100000
+            multipleOf: 0.01
+          description:
+            Inclusive current selling price, computed with centralized discount
+            and half-up cents rules before pagination; decimal query notation
+            only.
+          example: 200
+        - name: inStock
+          in: query
+          schema:
+            type: boolean
+          description:
+            "true: inStock flag and positive aggregate stockQuantity; false:
+            otherwise. Size inventory is aggregate, not per-size."
+        - name: onSale
+          in: query
+          schema:
+            type: boolean
+          description:
+            Valid enabled discount only. Disabled/missing discount fields count
+            as regular price.
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+          description:
+            Nonempty literal, case-insensitive substring in name/description;
+            regex characters are escaped.
+          example: linen
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - newest
+              - oldest
+              - name_asc
+              - name_desc
+            default: newest
+          description:
+            Current-price/name/date ordering before pagination; ObjectId
+            ascending breaks ties.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+          description: Requested page; out-of-range valid pages return an empty array.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 12
+          description: Page size. Facet endpoint validates but ignores page, limit and sort.
+      description:
+        Full unpaginated matching-product facets. Each dimension excludes
+        only its own selectable filter; priceRange excludes minPrice/maxPrice.
+        Fixed scopeCategory/scopeCollection/scopeDay and search always remain.
+        Counts refer to distinct Product documents, not related colors or Bundle
+        entities. Selected unavailable values remain count 0. Unknown zero-count
+        colors have hex null; unknown taxonomies have _id null. Color metadata
+        conflicts are reported without data writes; oldest matching Product
+        ObjectId determines canonical metadata. Common size labels sort
+        naturally, custom labels remain dynamic. total applies all filters and
+        may differ from individual facet counts. page/limit/sort are validated
+        but ignored.
+      responses:
+        "200":
+          description: Available filter options
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/ProductFilterOptions"
+              example:
+                success: true
+                data:
+                  colors:
+                    - name: Black
+                      slug: black
+                      hex: "#000000"
+                      count: 1
+                      selected: false
+                      inconsistentMetadata: false
+                  sizes:
+                    - name: M
+                      count: 1
+                      selected: false
+                  categories:
+                    - _id: 507f1f77bcf86cd799439010
+                      name: Pants
+                      slug: pants
+                      count: 1
+                      selected: false
+                  collections:
+                    - _id: 507f1f77bcf86cd799439020
+                      name: New In
+                      slug: new-in
+                      count: 1
+                      selected: false
+                  days: []
+                  priceRange:
+                    min: 128
+                    max: 128
+                  availability:
+                    inStock: 1
+                    outOfStock: 0
+                  discounts:
+                    onSale: 1
+                    regularPrice: 0
+                  total: 1
+                  warnings: []
+        "400":
+          description:
+            Invalid pagination, selection, slug, boolean, price range or query
+            shape
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message: &a42
+                    type: string
+                  code: *a42
+                  requestId: *a42
+              example:
+                success: false
+                message: minPrice must not exceed maxPrice
+                code: REQUEST_FAILED
+                requestId: example-request-id
+        "503":
+          description:
+            Database unavailable or bounded query timed out; sanitized error
+            response
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    adminCookie:
+      type: apiKey
+      in: cookie
+      name: modimal_admin
+      description:
+        HttpOnly JWT cookie set by admin login. Customer Bearer tokens are
+        not accepted.
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: string
+          deprecated: true
+          description:
+            Optional preserved legacy MOD identifier. Not generated for new
+            products.
+          example: MOD-001
+        name: &a65
+          type: string
+          example: Linen Wrap Top
+          maxLength: 223
+        slug: &a67
+          type: string
+          example: linen-wrap-top
+        description:
+          type: string
+          example:
+            "Educational demo: linen wrap top. A versatile piece for a considered
+            everyday wardrobe."
+        price: &a75
+          type: number
+          example: 65
+          description:
+            Original undiscounted USD price; the only writable original-price
+            field. Non-negative, maximum 100000, at most two decimal places.
+            finalPrice is the actual selling price.
+        currency: &a76
+          type: string
+          example: USD
+        category:
+          type: string
+          example: tops
+        collections:
+          type: array
+          items:
+            type: string
+          example:
+            - essentials
+            - best-sellers
+        images: &a68
+          type: array
+          items:
+            type: string
+          example:
+            - /images/linen-wrap-top-front.svg
+            - /images/linen-wrap-top-detail.svg
+          description:
+            Backward-compatible default color gallery. images[0] is the product
+            card image.
+        colors: &a69
+          type: array
+          items:
+            type: string
+          example:
+            - white
+            - sage
+        sizes: &a72
+          type: array
+          items:
+            type: string
+          example:
+            - XS
+            - S
+            - M
+            - L
+            - XL
+        inStock: &a74
+          type: boolean
+          example: true
+        stockQuantity: &a73
+          type: number
+          example: 10
+        material:
+          type: string
+          deprecated: true
+          readOnly: true
+          description:
+            Optional preserved legacy value. New products, copies and color
+            additions omit it. Admin writes ignore this retired field and never
+            remove or overwrite existing stored values.
+        careInstructions:
+          type: string
+          example: Cold gentle wash. Air dry. Follow garment label.
+        fitting:
+          type: string
+          example: Relaxed fit
+        productDetails:
+          type: array
+          items:
+            type: string
+          example:
+            - Demo garment design
+            - Available in multiple colors
+            - Sizes XS through XL
+        shippingAndReturns:
+          type: string
+          example:
+            "Demo policy: shipping in 3-5 business days. Unworn items returnable
+            within 30 days."
+        isBestSeller:
+          type: boolean
+          example: true
+        isNew:
+          type: boolean
+          example: false
+        createdAt:
+          type: string
+          example: 2026-11-13T12:00:00.000Z
+        updatedAt:
+          type: string
+          example: 2026-11-13T12:00:00.000Z
+        colorOptions: &a70
+          type: array
+          items:
+            $ref: "#/components/schemas/Color"
+        modiweekDays:
+          type: array
+          items: *a19
+          example:
+            - sunday
+        productDetailsDescription:
+          type: string
+          maxLength: 5000
+          description:
+            Optional multiline product-specific text for the storefront Product
+            Detail accordion. Independent of the existing productDetails array;
+            omit to preserve it on PATCH, or send an empty string to clear it.
+          example: |-
+            Soft, breathable linen with a relaxed silhouette.
+            Finished with a side tie and reinforced seams.
+        subtitle: &a66
+          type: string
+          maxLength: 200
+          description:
+            Optional short product subtitle, independent of description and
+            productDetailsDescription. Included in public/admin product lists
+            and details when stored. Omit on PATCH to preserve the value, or
+            send an empty string to clear it.
+          example: Versatile Wrap Blouse
+        colorVariants:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ColorVariant"
+          description:
+            Related active color alternatives derived from sibling Product
+            documents. Each descriptor includes that product's current URL, main
+            color and gallery. Historical unconverted records retain their
+            embedded gallery data until the explicit migration.
+        defaultColor: &a71
+          type: string
+          description:
+            Must match a colorVariants slug; defaults to the first variant on
+            create if omitted.
+          example: dusty-blue
+        productImages:
+          type: array
+          items:
+            type: string
+          example:
+            - /images/linen-wrap-top-front.svg
+            - /images/linen-wrap-top-detail.svg
+          description:
+            "Compatibility alias of images: the default color gallery. Legacy
+            writes may use this instead of images."
+        _id: &a64
+          type: string
+          pattern: ^[a-fA-F0-9]{24}$
+          readOnly: true
+          description:
+            Primary product identifier. Generated automatically; never changed
+            by product updates.
+          example: 507f1f77bcf86cd799439011
+        productGroupId:
+          type: string
+          readOnly: true
+          description:
+            Shared logical product group ObjectId. Each color retains its own
+            _id and stock.
+        groupSlug:
+          type: string
+          readOnly: true
+          description:
+            Creation-time URL prefix for related colors; does not synchronize
+            product URLs or other data.
+        colorCount:
+          type: integer
+          readOnly: true
+        baseProductName:
+          type: string
+          readOnly: true
+          description:
+            Creation naming metadata; each product name remains independently
+            editable.
+        discountEnabled: &a77
+          type: boolean
+          default: false
+          description: Enable this independent product's percentage discount.
+        discountPercentage: &a78
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+          description:
+            Finite percentage. Must be greater than zero when enabled; 100% is
+            supported by the simulated checkout. Disabled configuration never
+            changes finalPrice.
+        discountedPrice: &a61
+          type: number
+          nullable: true
+          readOnly: true
+          description:
+            Backend-calculated final unit price when discountEnabled is true;
+            null when inactive. Rounded half-up to cents.
+        finalPrice: &a62
+          type: number
+          readOnly: true
+          minimum: 0
+          description:
+            Actual current selling price. Use this for product/cart display.
+            Checkout recalculates it from current MongoDB data.
+        discountAmount: &a63
+          type: number
+          readOnly: true
+          minimum: 0
+          description:
+            "Customer savings: original price in cents minus rounded final unit
+            price in cents."
+        bundles:
+          type: array
+          readOnly: true
+          items:
+            $ref: "#/components/schemas/BundleSummary"
+          description:
+            "Details only: active reverse memberships, always [] when empty.
+            Admin detail includes inactive memberships. No recursive products."
+      required:
+        - _id
+        - discountEnabled
+        - discountPercentage
+        - discountedPrice
+        - finalPrice
+        - discountAmount
+    Category:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+    Collection:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        image:
+          type: string
+        headerImage: *a19
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Day"
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        limit:
+          type: integer
+        total:
+          type: integer
+        totalPages:
+          type: integer
+    Error:
+      type: object
+      required:
+        - success
+        - message
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        code:
+          type: string
+          example: DB_UNAVAILABLE
+          description: Stable error classification; unexpected errors retain
+            INTERNAL_ERROR and HTTP 500.
+        requestId:
+          type: string
+          format: uuid
+          description:
+            Also returned in the X-Request-ID header. Use it to locate safe
+            server logs.
+    PaymentResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        paymentId:
+          type: string
+        status:
+          type: string
+          enum:
+            - success
+        total:
+          type: number
+        currency:
+          type: string
+          enum:
+            - USD
+        message:
+          type: string
+    Day:
+      type: object
+      required:
+        - name
+        - slug
+      additionalProperties: false
+      properties:
+        name: *a19
+        slug: *a19
+        image: *a19
+        headerImage: *a19
+    Color:
+      type: object
+      required:
+        - name
+        - hex
+      additionalProperties: false
+      properties:
+        name: *a19
+        hex:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+    ProductWrite:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^MOD-\d{3,}$
+          deprecated: true
+          description:
+            Optional legacy import alias only; not generated. Existing stored
+            values are retained and immutable.
+        name:
+          type: string
+          example: Linen Wrap Top
+          maxLength: 223
+        slug:
+          type: string
+          description: Generated from name if omitted on create
+        description:
+          type: string
+          example:
+            "Educational demo: linen wrap top. A versatile piece for a considered
+            everyday wardrobe."
+        price:
+          type: number
+          example: 65
+          description:
+            Original undiscounted USD price; the only writable original-price
+            field. Non-negative, maximum 100000, at most two decimal places.
+            finalPrice is the actual selling price.
+        currency:
+          type: string
+          example: USD
+        category:
+          type: string
+          example: tops
+        collections:
+          type: array
+          items:
+            type: string
+          example:
+            - essentials
+            - best-sellers
+        images:
+          type: array
+          items:
+            type: string
+          example:
+            - /images/linen-wrap-top-front.svg
+            - /images/linen-wrap-top-detail.svg
+          description:
+            Backward-compatible default color gallery. images[0] is the product
+            card image.
+        colors:
+          type: array
+          items:
+            oneOf:
+              - *a19
+              - $ref: "#/components/schemas/Color"
+        sizes:
+          type: array
+          items:
+            type: string
+          example:
+            - XS
+            - S
+            - M
+            - L
+            - XL
+        inStock:
+          type: boolean
+          example: true
+        stockQuantity:
+          type: number
+          example: 10
+        careInstructions:
+          type: string
+          example: Cold gentle wash. Air dry. Follow garment label.
+        fitting:
+          type: string
+          example: Relaxed fit
+        productDetails:
+          type: array
+          items:
+            type: string
+          example:
+            - Demo garment design
+            - Available in multiple colors
+            - Sizes XS through XL
+        shippingAndReturns:
+          type: string
+          example:
+            "Demo policy: shipping in 3-5 business days. Unworn items returnable
+            within 30 days."
+        isBestSeller:
+          type: boolean
+          example: true
+        isNew:
+          type: boolean
+          example: false
+        modiweekDays:
+          type: array
+          items:
+            type: string
+          example:
+            - sunday
+        productDetailsDescription:
+          type: string
+          maxLength: 5000
+          description:
+            Optional multiline product-specific text for the storefront Product
+            Detail accordion. Independent of the existing productDetails array;
+            omit to preserve it on PATCH, or send an empty string to clear it.
+          example: |-
+            Soft, breathable linen with a relaxed silhouette.
+            Finished with a side tie and reinforced seams.
+        subtitle:
+          type: string
+          maxLength: 200
+          description:
+            Optional short product subtitle, independent of description and
+            productDetailsDescription. Included in public/admin product lists
+            and details when stored. Omit on PATCH to preserve the value, or
+            send an empty string to clear it.
+          example: Versatile Wrap Blouse
+        colorVariants:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: "#/components/schemas/ColorVariant"
+          description:
+            All color galleries in one response. Legacy shared galleries are
+            adapted at read time without a database migration.
+        defaultColor:
+          type: string
+          description:
+            Must match a colorVariants slug; defaults to the first variant on
+            create if omitted.
+          example: dusty-blue
+        productImages:
+          type: array
+          items:
+            type: string
+          example:
+            - /images/linen-wrap-top-front.svg
+            - /images/linen-wrap-top-detail.svg
+          description:
+            "Compatibility alias of images: the default color gallery. Legacy
+            writes may use this instead of images."
+        discountEnabled:
+          type: boolean
+          default: false
+          description: Enable this independent product's percentage discount.
+        discountPercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+          description:
+            Finite percentage. Must be greater than zero when enabled; 100% is
+            supported by the simulated checkout. Disabled configuration never
+            changes finalPrice.
+        creationKey: *a43
+        bundleIds: *a44
+        colorBundleMemberships:
+          type: object
+          additionalProperties:
+            type: array
+            maxItems: 100
+            uniqueItems: true
+            items: *a10
+          description:
+            "Create-only map of color slug to bundle ObjectIds, e.g. navy:
+            [bundleId], copper: []. Explicit per-color selection; never copy to
+            all colors."
+      required:
+        - name
+        - description
+        - price
+        - category
+        - collections
+        - sizes
+        - stockQuantity
+        - careInstructions
+        - fitting
+        - productDetails
+        - shippingAndReturns
+      additionalProperties: false
+      anyOf:
+        - required:
+            - colorVariants
+        - required:
+            - images
+            - colors
+        - required:
+            - productImages
+            - colors
+    AdminUser:
+      type: object
+      properties:
+        id: *a19
+        name: *a19
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - admin
+    ManagedUser:
+      type: object
+      properties:
+        _id: *a19
+        name: *a19
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+            - admin
+            - customer
+        createdAt:
+          type: string
+          format: date-time
+    AdminSession:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/AdminUser"
+        csrfToken:
+          type: string
+          description: Keep in memory; send as X-CSRF-Token for writes
+        expiresAt:
+          type: integer
+          description:
+            Unix milliseconds; current persisted idle expiry, bounded by the
+            absolute session lifetime
+    Media:
+      type: object
+      properties:
+        id: *a19
+        filename: *a19
+        url: *a19
+        size:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        referenced:
+          type: boolean
+    DashboardStats:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+        totalCategories:
+          type: integer
+        totalCollections:
+          type: integer
+        totalUsers:
+          type: integer
+        inStockProducts:
+          type: integer
+        outOfStockProducts:
+          type: integer
+        lowStockProducts:
+          type: integer
+        newProducts:
+          type: integer
+        bestSellerProducts:
+          type: integer
+        lowStockThreshold:
+          type: integer
+        inventory: &a45
+          type: array
+          items:
+            type: object
+            properties:
+              name: *a19
+              count:
+                type: integer
+        categoryDistribution: *a45
+    ColorVariant:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - slug
+        - hex
+        - images
+      properties:
+        name: *a46
+        slug: *a47
+        hex: *a48
+        images: *a49
+        price:
+          type: number
+          description: This associated product's original price.
+          readOnly: true
+        currency:
+          type: string
+          enum:
+            - USD
+          readOnly: true
+        discountEnabled:
+          type: boolean
+          default: false
+          description: Enable this independent product's percentage discount.
+          readOnly: true
+        discountPercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+          description:
+            Finite percentage. Must be greater than zero when enabled; 100% is
+            supported by the simulated checkout. Disabled configuration never
+            changes finalPrice.
+          readOnly: true
+        discountedPrice:
+          type: number
+          nullable: true
+          readOnly: true
+          description:
+            Backend-calculated final unit price when discountEnabled is true;
+            null when inactive. Rounded half-up to cents.
+        finalPrice:
+          type: number
+          readOnly: true
+          minimum: 0
+          description:
+            Actual current selling price. Use this for product/cart display.
+            Checkout recalculates it from current MongoDB data.
+        discountAmount:
+          type: number
+          readOnly: true
+          minimum: 0
+          description:
+            "Customer savings: original price in cents minus rounded final unit
+            price in cents."
+        productName:
+          type: string
+          maxLength: 223
+          readOnly: true
+          description:
+            Actual associated Product document's full name, fetched in the
+            existing batched sibling query. Display metadata; never used to
+            rename a product.
+        productId:
+          type: string
+          pattern: ^[a-f0-9]{24}$
+          description:
+            On PATCH, may identify only the product being edited. Creation
+            cannot reuse an existing ID.
+        productSlug: *a50
+    BundleWrite:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - description
+        - price
+      properties:
+        name: &a51
+          type: string
+          minLength: 1
+          maxLength: 223
+        subtitle: &a52
+          type: string
+          maxLength: 200
+          default: ""
+        slug: &a53
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          maxLength: 120
+        description: &a54
+          type: string
+          minLength: 1
+          maxLength: 5000
+        images: &a55
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^/images/[a-z0-9-]+\.(png|jpg|jpeg|webp|svg)$
+        products:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - productId
+            properties:
+              productId: *a10
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 100
+                default: 1
+          description:
+            Distinct existing Product ObjectIds only. Quantity replaces
+            duplicate references. Active bundles need two distinct products and
+            an image.
+        price: &a56
+          type: number
+          minimum: 0
+          maximum: 100000
+          description:
+            Manually configured original bundle price, independent of product
+            totals
+        currency: &a57
+          type: string
+          enum:
+            - USD
+          default: USD
+        discountEnabled: &a58
+          type: boolean
+          default: false
+        discountPercentage: &a59
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+          description: Finite; greater than zero when enabled. 100% is supported.
+        isActive: &a60
+          type: boolean
+          default: false
+    BundlePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 223
+        subtitle:
+          type: string
+          maxLength: 200
+          default: ""
+        slug:
+          type: string
+          pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+          maxLength: 120
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        images:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items:
+            type: string
+            pattern: ^/images/[a-z0-9-]+\.(png|jpg|jpeg|webp|svg)$
+        products:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - productId
+            properties:
+              productId:
+                type: string
+                pattern: ^[a-fA-F0-9]{24}$
+              quantity:
+                type: integer
+                minimum: 1
+                maximum: 100
+                default: 1
+          description:
+            Distinct existing Product ObjectIds only. Quantity replaces
+            duplicate references. Active bundles need two distinct products and
+            an image.
+        price:
+          type: number
+          minimum: 0
+          maximum: 100000
+          description:
+            Manually configured original bundle price, independent of product
+            totals
+        currency:
+          type: string
+          enum:
+            - USD
+          default: USD
+        discountEnabled:
+          type: boolean
+          default: false
+        discountPercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          default: 0
+          description: Finite; greater than zero when enabled. 100% is supported.
+        isActive:
+          type: boolean
+          default: false
+    BundleSummary:
+      type: object
+      properties:
+        name: *a51
+        subtitle: *a52
+        slug: *a53
+        description: *a54
+        images: *a55
+        price: *a56
+        currency: *a57
+        discountEnabled: *a58
+        discountPercentage: *a59
+        isActive: *a60
+        _id: *a10
+        discountedPrice: *a61
+        finalPrice: *a62
+        discountAmount: *a63
+        individualOriginalPriceTotal: &a79
+          type: number
+        individualFinalPriceTotal: &a80
+          type: number
+        totalSavings: &a81
+          type: number
+          description: Current individual total minus bundle finalPrice; may be negative
+        productCount: &a82
+          type: integer
+        inStock: &a83
+          type: boolean
+        availableQuantity: &a84
+          type: integer
+          minimum: 0
+        createdAt: &a85
+          type: string
+          format: date-time
+        updatedAt: &a86
+          type: string
+          format: date-time
+    BundleProduct:
+      type: object
+      nullable: true
+      properties:
+        _id: *a64
+        name: *a65
+        subtitle: *a66
+        slug: *a67
+        images: *a68
+        colors: *a69
+        colorOptions: *a70
+        defaultColor: *a71
+        sizes: *a72
+        stockQuantity: *a73
+        inStock: *a74
+        price: *a75
+        currency: *a76
+        discountEnabled: *a77
+        discountPercentage: *a78
+        discountedPrice: *a61
+        finalPrice: *a62
+        discountAmount: *a63
+    Bundle:
+      type: object
+      properties:
+        name: *a51
+        subtitle: *a52
+        slug: *a53
+        description: *a54
+        images: *a55
+        price: *a56
+        currency: *a57
+        discountEnabled: *a58
+        discountPercentage: *a59
+        isActive: *a60
+        _id: *a10
+        discountedPrice: *a61
+        finalPrice: *a62
+        discountAmount: *a63
+        individualOriginalPriceTotal: *a79
+        individualFinalPriceTotal: *a80
+        totalSavings: *a81
+        productCount: *a82
+        inStock: *a83
+        availableQuantity: *a84
+        createdAt: *a85
+        updatedAt: *a86
+        products:
+          type: array
+          items:
+            type: object
+            properties:
+              productId: *a10
+              quantity:
+                type: integer
+              product:
+                $ref: "#/components/schemas/BundleProduct"
+    ProductPagination:
+      type: object
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+        - hasNextPage
+        - hasPrevPage
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNextPage:
+          type: boolean
+        hasPrevPage:
+          type: boolean
+          description:
+            True when requested page is greater than one, including beyond the
+            last page
+    ColorFilterOption:
+      type: object
+      required:
+        - name
+        - slug
+        - hex
+        - count
+        - selected
+      properties:
+        name: *a6
+        slug: *a6
+        hex:
+          type: string
+          nullable: true
+          description:
+            Six-digit HEX; null for selected zero-count options with no
+            matching public metadata
+        count: &a87
+          type: integer
+          minimum: 0
+        selected: &a88
+          type: boolean
+        inconsistentMetadata:
+          type: boolean
+    SizeFilterOption:
+      type: object
+      required:
+        - name
+        - count
+        - selected
+      properties:
+        name: *a6
+        count: *a87
+        selected: *a88
+    TaxonomyFilterOption:
+      type: object
+      required:
+        - _id
+        - name
+        - slug
+        - count
+        - selected
+      properties:
+        _id:
+          type: string
+          nullable: true
+        name: *a6
+        slug: *a6
+        count: *a87
+        selected: *a88
+    DayFilterOption:
+      type: object
+      properties:
+        name: *a6
+        slug: *a6
+        count: *a87
+        selected: *a88
+    ProductFilterOptions:
+      type: object
+      required:
+        - colors
+        - sizes
+        - categories
+        - collections
+        - days
+        - priceRange
+        - availability
+        - discounts
+        - total
+        - warnings
+      properties:
+        colors:
+          type: array
+          items:
+            $ref: "#/components/schemas/ColorFilterOption"
+        sizes:
+          type: array
+          items:
+            $ref: "#/components/schemas/SizeFilterOption"
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxonomyFilterOption"
+        collections:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxonomyFilterOption"
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayFilterOption"
+        priceRange:
+          type: object
+          properties:
+            min:
+              type: number
+              nullable: true
+            max:
+              type: number
+              nullable: true
+          description:
+            Current selling prices after all other filters, excluding both
+            minPrice/maxPrice. null/null when no products match.
+        availability:
+          type: object
+          properties:
+            inStock: *a87
+            outOfStock: *a87
+        discounts:
+          type: object
+          properties:
+            onSale: *a87
+            regularPrice: *a87
+        total:
+          type: integer
+          minimum: 0
+          description: Matching product count with ALL active filters, unlike
+            self-excluding facet counts
+        warnings:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                enum:
+                  - COLOR_METADATA_CONFLICT
+              slug: *a6
+              message: *a6
+              variants:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: *a6
+                    hex: *a6

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Essentials",
+    "slug": "essentials",
+    "description": "Isolated regression fixture"
+  },
+  {
+    "name": "Best Sellers",
+    "slug": "best-sellers",
+    "description": "Isolated regression fixture"
+  },
+  {
+    "name": "Summer Edit",
+    "slug": "summer-edit",
+    "description": "Isolated regression fixture"
+  }
+]

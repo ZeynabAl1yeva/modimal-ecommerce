@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Tops",
+    "slug": "tops",
+    "description": "Isolated regression fixture"
+  },
+  {
+    "name": "Dresses",
+    "slug": "dresses",
+    "description": "Isolated regression fixture"
+  },
+  {
+    "name": "Pants",
+    "slug": "pants",
+    "description": "Isolated regression fixture"
+  },
+  {
+    "name": "Knitwear",
+    "slug": "knitwear",
+    "description": "Isolated regression fixture"
+  }
+]

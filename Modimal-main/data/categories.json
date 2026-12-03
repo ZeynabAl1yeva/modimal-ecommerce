@@ -1,0 +1,45 @@
+
+[
+  {
+    "name": "Top & Blouses",
+    "slug": "top-and-blouses",
+    "description": "Women's blouses and tops.",
+    "image": "/images/blouses.png"
+  },
+  {
+    "name": "Pants",
+    "slug": "pants",
+    "description": "Women's pants and trousers.",
+    "image": "/images/pants.png"
+  },
+  {
+    "name": "Dresses & Jumpsuits",
+    "slug": "dresses-and-jumpsuits",
+    "description": "Women's dresses and jumpsuits.",
+    "image": "/images/dresses.png"
+  },
+  {
+    "name": "Outerwear & Jackets",
+    "slug": "outerwear-and-jackets",
+    "description": "Women's outerwear and jackets.",
+    "image": "/images/outerwear.png"
+  },
+  {
+    "name": "Pullovers",
+    "slug": "pullovers",
+    "description": "Women's pullovers.",
+    "image": "/images/pullovers.png"
+  },
+  {
+    "name": "Tees",
+    "slug": "tees",
+    "description": "Women's t-shirts.",
+    "image": "/images/tees.png"
+  },
+  {
+    "name": "Shorts & Skirts",
+    "slug": "shorts-and-skirts",
+    "description": "Women's shorts and skirts.",
+    "image": "/images/shorts-and-skirts.png"
+  }
+]

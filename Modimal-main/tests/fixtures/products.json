@@ -1,0 +1,658 @@
+[
+  {
+    "id": "MOD-001",
+    "name": "Linen Wrap Top",
+    "slug": "linen-wrap-top",
+    "description": "Educational demo: linen wrap top. A versatile piece for a considered everyday wardrobe.",
+    "price": 65,
+    "currency": "USD",
+    "category": "tops",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/linen-wrap-top-front.svg",
+      "/images/linen-wrap-top-detail.svg"
+    ],
+    "colors": [
+      "white",
+      "sage"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 10,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "id": "MOD-002",
+    "name": "Cotton Everyday Tee",
+    "slug": "cotton-everyday-tee",
+    "description": "Educational demo: cotton everyday tee. A versatile piece for a considered everyday wardrobe.",
+    "price": 35,
+    "currency": "USD",
+    "category": "tops",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/cotton-everyday-tee-front.svg",
+      "/images/cotton-everyday-tee-detail.svg"
+    ],
+    "colors": [
+      "black",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 11,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "id": "MOD-003",
+    "name": "Relaxed Poplin Shirt",
+    "slug": "relaxed-poplin-shirt",
+    "description": "Educational demo: relaxed poplin shirt. A versatile piece for a considered everyday wardrobe.",
+    "price": 79,
+    "currency": "USD",
+    "category": "tops",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/relaxed-poplin-shirt-front.svg",
+      "/images/relaxed-poplin-shirt-detail.svg"
+    ],
+    "colors": [
+      "blue",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 12,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "id": "MOD-004",
+    "name": "Silk Blend Blouse",
+    "slug": "silk-blend-blouse",
+    "description": "Educational demo: silk blend blouse. A versatile piece for a considered everyday wardrobe.",
+    "price": 95,
+    "currency": "USD",
+    "category": "tops",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/silk-blend-blouse-front.svg",
+      "/images/silk-blend-blouse-detail.svg"
+    ],
+    "colors": [
+      "cream",
+      "black"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 13,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "id": "MOD-005",
+    "name": "Linen Midi Dress",
+    "slug": "linen-midi-dress",
+    "description": "Educational demo: linen midi dress. A versatile piece for a considered everyday wardrobe.",
+    "price": 120,
+    "currency": "USD",
+    "category": "dresses",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/linen-midi-dress-front.svg",
+      "/images/linen-midi-dress-detail.svg"
+    ],
+    "colors": [
+      "white",
+      "sage"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 14,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "id": "MOD-006",
+    "name": "Cotton Wrap Dress",
+    "slug": "cotton-wrap-dress",
+    "description": "Educational demo: cotton wrap dress. A versatile piece for a considered everyday wardrobe.",
+    "price": 99,
+    "currency": "USD",
+    "category": "dresses",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/cotton-wrap-dress-front.svg",
+      "/images/cotton-wrap-dress-detail.svg"
+    ],
+    "colors": [
+      "black",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 15,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "id": "MOD-007",
+    "name": "Evening Slip Dress",
+    "slug": "evening-slip-dress",
+    "description": "Educational demo: evening slip dress. A versatile piece for a considered everyday wardrobe.",
+    "price": 149,
+    "currency": "USD",
+    "category": "dresses",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/evening-slip-dress-front.svg",
+      "/images/evening-slip-dress-detail.svg"
+    ],
+    "colors": [
+      "blue",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 16,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "id": "MOD-008",
+    "name": "Shirt Dress",
+    "slug": "shirt-dress",
+    "description": "Educational demo: shirt dress. A versatile piece for a considered everyday wardrobe.",
+    "price": 110,
+    "currency": "USD",
+    "category": "dresses",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/shirt-dress-front.svg",
+      "/images/shirt-dress-detail.svg"
+    ],
+    "colors": [
+      "cream",
+      "black"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 17,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "id": "MOD-009",
+    "name": "Wide Leg Trousers",
+    "slug": "wide-leg-trousers",
+    "description": "Educational demo: wide leg trousers. A versatile piece for a considered everyday wardrobe.",
+    "price": 89,
+    "currency": "USD",
+    "category": "pants",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/wide-leg-trousers-front.svg",
+      "/images/wide-leg-trousers-detail.svg"
+    ],
+    "colors": [
+      "white",
+      "sage"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 18,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "id": "MOD-010",
+    "name": "Tailored Straight Pants",
+    "slug": "tailored-straight-pants",
+    "description": "Educational demo: tailored straight pants. A versatile piece for a considered everyday wardrobe.",
+    "price": 105,
+    "currency": "USD",
+    "category": "pants",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/tailored-straight-pants-front.svg",
+      "/images/tailored-straight-pants-detail.svg"
+    ],
+    "colors": [
+      "black",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 19,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "id": "MOD-011",
+    "name": "Linen Drawstring Pants",
+    "slug": "linen-drawstring-pants",
+    "description": "Educational demo: linen drawstring pants. A versatile piece for a considered everyday wardrobe.",
+    "price": 85,
+    "currency": "USD",
+    "category": "pants",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/linen-drawstring-pants-front.svg",
+      "/images/linen-drawstring-pants-detail.svg"
+    ],
+    "colors": [
+      "blue",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 20,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": false
+  },
+  {
+    "id": "MOD-012",
+    "name": "Cropped Cotton Pants",
+    "slug": "cropped-cotton-pants",
+    "description": "Educational demo: cropped cotton pants. A versatile piece for a considered everyday wardrobe.",
+    "price": 59,
+    "currency": "USD",
+    "category": "pants",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/cropped-cotton-pants-front.svg",
+      "/images/cropped-cotton-pants-detail.svg"
+    ],
+    "colors": [
+      "cream",
+      "black"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 21,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": false
+  },
+  {
+    "id": "MOD-013",
+    "name": "Ribbed Cardigan",
+    "slug": "ribbed-cardigan",
+    "description": "Educational demo: ribbed cardigan. A versatile piece for a considered everyday wardrobe.",
+    "price": 115,
+    "currency": "USD",
+    "category": "knitwear",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/ribbed-cardigan-front.svg",
+      "/images/ribbed-cardigan-detail.svg"
+    ],
+    "colors": [
+      "white",
+      "sage"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 22,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": true
+  },
+  {
+    "id": "MOD-014",
+    "name": "Soft Crewneck Sweater",
+    "slug": "soft-crewneck-sweater",
+    "description": "Educational demo: soft crewneck sweater. A versatile piece for a considered everyday wardrobe.",
+    "price": 129,
+    "currency": "USD",
+    "category": "knitwear",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/soft-crewneck-sweater-front.svg",
+      "/images/soft-crewneck-sweater-detail.svg"
+    ],
+    "colors": [
+      "black",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 23,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": true
+  },
+  {
+    "id": "MOD-015",
+    "name": "Sleeveless Knit Top",
+    "slug": "sleeveless-knit-top",
+    "description": "Educational demo: sleeveless knit top. A versatile piece for a considered everyday wardrobe.",
+    "price": 55,
+    "currency": "USD",
+    "category": "knitwear",
+    "collections": [
+      "essentials",
+      "best-sellers"
+    ],
+    "images": [
+      "/images/sleeveless-knit-top-front.svg",
+      "/images/sleeveless-knit-top-detail.svg"
+    ],
+    "colors": [
+      "blue",
+      "white"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": true,
+    "stockQuantity": 24,
+    "material": "55% linen, 45% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Relaxed fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": true,
+    "isNew": true
+  },
+  {
+    "id": "MOD-016",
+    "name": "Relaxed Knit Vest",
+    "slug": "relaxed-knit-vest",
+    "description": "Educational demo: relaxed knit vest. A versatile piece for a considered everyday wardrobe.",
+    "price": 75,
+    "currency": "USD",
+    "category": "knitwear",
+    "collections": [
+      "essentials",
+      "summer-edit"
+    ],
+    "images": [
+      "/images/relaxed-knit-vest-front.svg",
+      "/images/relaxed-knit-vest-detail.svg"
+    ],
+    "colors": [
+      "cream",
+      "black"
+    ],
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "inStock": false,
+    "stockQuantity": 0,
+    "material": "100% cotton",
+    "careInstructions": "Cold gentle wash. Air dry. Follow garment label.",
+    "fitting": "Regular fit",
+    "productDetails": [
+      "Demo garment design",
+      "Available in multiple colors",
+      "Sizes XS through XL"
+    ],
+    "shippingAndReturns": "Demo policy: shipping in 3-5 business days. Unworn items returnable within 30 days.",
+    "isBestSeller": false,
+    "isNew": true
+  }
+]
