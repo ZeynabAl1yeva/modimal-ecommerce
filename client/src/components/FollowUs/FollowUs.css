@@ -1,0 +1,48 @@
+.follow-us {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 88px 108px 0;
+  box-sizing: border-box;
+}
+
+.follow-us h2 {
+  font-size: 32px;
+  font-weight: 600;
+  color: #0C0C0C;
+  margin: 0 0 24px;
+}
+
+.follow-gallery {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.follow-main img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.follow-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+.follow-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@media (max-width: 1024px) {
+  .follow-us {
+    padding: 48px 24px 0;
+  }
+
+  .follow-gallery {
+    grid-template-columns: 1fr;
+  }
+}

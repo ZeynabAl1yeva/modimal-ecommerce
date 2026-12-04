@@ -1,0 +1,71 @@
+.modiweek-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 48px 108px 0;
+    box-sizing: border-box;
+  }
+  
+  .modiweek-page-head {
+    margin-bottom: 32px;
+  }
+  
+  .modiweek-page-head h1 {
+    font-size: 32px;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  
+  .modiweek-page-head p {
+    font-size: 15px;
+    color: #606060;
+    margin: 0;
+  }
+  
+  .modiweek-days-tabs {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 36px;
+  }
+  
+  .modiweek-days-tabs button {
+    padding: 10px 20px;
+    border: 1px solid #CBCBCB;
+    background: #ffffff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  
+  .modiweek-days-tabs button.active {
+    background: #5A6D57;
+    color: #ffffff;
+    border-color: #5A6D57;
+  }
+  
+  .modiweek-status {
+    text-align: center;
+    padding: 60px 0;
+  }
+  
+  .modiweek-products-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  
+  @media (max-width: 1024px) {
+    .modiweek-page {
+      padding: 24px 24px 0;
+    }
+  
+    .modiweek-products-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  
+  @media (max-width: 600px) {
+    .modiweek-products-grid {
+      grid-template-columns: 1fr;
+    }
+  }

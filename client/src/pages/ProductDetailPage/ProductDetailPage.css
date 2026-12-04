@@ -1,0 +1,247 @@
+.product-detail-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 48px 108px 0;
+    box-sizing: border-box;
+  }
+  
+  .detail-status {
+    text-align: center;
+    padding: 100px 24px;
+    font-size: 16px;
+  }
+  
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 56px;
+  }
+  
+  .detail-gallery {
+    display: flex;
+    gap: 16px;
+  }
+  
+  .detail-thumbs {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 80px;
+  }
+  
+  .thumb-btn {
+    padding: 0;
+    border: 1px solid transparent;
+    background: #F0F2EF;
+    cursor: pointer;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+  }
+  
+  .thumb-btn.active {
+    border-color: #5A6D57;
+  }
+  
+  .thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  
+  .detail-main-img {
+    flex: 1;
+    background: #F0F2EF;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+  }
+  
+  .detail-main-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  
+  .detail-info h1 {
+    font-size: 32px;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  
+  .detail-subtitle {
+    font-size: 15px;
+    color: #606060;
+    margin: 0 0 16px;
+  }
+  
+  .detail-price {
+    margin-bottom: 20px;
+  }
+  
+  .detail-desc {
+    font-size: 15px;
+    line-height: 1.6;
+    color: #404040;
+    margin: 0 0 24px;
+  }
+  
+  .detail-section {
+    margin-bottom: 24px;
+  }
+  
+  .detail-label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  
+  .variant-swatches {
+    display: flex;
+    gap: 12px;
+  }
+  
+  .variant-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1px solid #CBCBCB;
+    display: inline-block;
+  }
+  
+  .variant-dot.active {
+    outline: 2px solid #5A6D57;
+    outline-offset: 2px;
+  }
+  
+  .detail-sizes {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  
+  .detail-size-btn {
+    min-width: 48px;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid #CBCBCB;
+    background: #ffffff;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  
+  .detail-size-btn.active {
+    background: #5A6D57;
+    color: #ffffff;
+    border-color: #5A6D57;
+  }
+  
+  .detail-actions {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+  
+  .add-bag-btn {
+    flex: 1;
+    height: 46px;
+    background: #5A6D57;
+    color: #ffffff;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  
+  .add-bag-btn:disabled {
+    background: #CBCBCB;
+    cursor: not-allowed;
+  }
+  
+  .detail-wish-btn {
+    width: 46px;
+    height: 46px;
+    border: 1px solid #CBCBCB;
+    background: #ffffff;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  
+  .detail-accordions details {
+    border-top: 1px solid #DFDFDF;
+    padding: 16px 0;
+  }
+  
+  .detail-accordions summary {
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  
+  .detail-accordions p,
+  .detail-accordions ul {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #404040;
+    margin: 12px 0 0;
+  }
+  
+  .related-bundles {
+    margin-top: 72px;
+    padding-top: 40px;
+    border-top: 1px solid #DFDFDF;
+  }
+  
+  .related-bundles h2 {
+    font-size: 24px;
+    margin: 0 0 24px;
+  }
+  
+  .bundles-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  
+  .bundle-mini-card {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    border: 1px solid #DFDFDF;
+    padding: 12px;
+    text-decoration: none;
+    color: #0C0C0C;
+  }
+  
+  .bundle-mini-card img {
+    width: 72px;
+    height: 90px;
+    object-fit: cover;
+    background: #F0F2EF;
+  }
+  
+  .bundle-mini-card h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+  
+  @media (max-width: 1024px) {
+    .product-detail-page {
+      padding: 24px 24px 0;
+    }
+  
+    .detail-grid {
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+  
+    .bundles-row {
+      grid-template-columns: 1fr;
+    }
+  }

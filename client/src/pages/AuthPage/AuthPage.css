@@ -1,0 +1,78 @@
+.auth-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 64px 24px 0;
+    display: flex;
+    justify-content: center;
+  }
+  
+  .auth-box {
+    width: 100%;
+    max-width: 420px;
+  }
+  
+  .auth-box h1 {
+    font-size: 32px;
+    font-weight: 600;
+    text-align: center;
+    margin: 0 0 28px;
+  }
+  
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .auth-form input {
+    height: 44px;
+    padding: 0 14px;
+    border: 1px solid #CBCBCB;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    outline: none;
+  }
+  
+  .auth-form input:focus {
+    border-color: #5A6D57;
+  }
+  
+  .auth-error {
+    color: #C93B3B;
+    font-size: 13px;
+    margin: 0;
+  }
+  
+  .auth-submit-btn {
+    height: 44px;
+    background: #5A6D57;
+    color: #ffffff;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 8px;
+    width: 100%;
+  }
+  
+  .auth-switch {
+    text-align: center;
+    font-size: 14px;
+    margin-top: 20px;
+  }
+  
+  .auth-switch button {
+    background: none;
+    border: none;
+    color: #5A6D57;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 0;
+  }
+  
+  .account-detail {
+    font-size: 15px;
+    margin: 12px 0;
+  }
