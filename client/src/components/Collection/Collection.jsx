@@ -1,40 +1,67 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
+import { getImageUrl } from '../../utils/imageUrl';
 import SafeImage from '../Common/SafeImage';
 import './Collection.css';
+
+const checkImageExists = (path) =>
+  new Promise((resolve) => {
+    const url = getImageUrl(path);
+    if (!url) return resolve(false);
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = url;
+  });
 
 const Collection = () => {
   const [categories, setCategories] = useState([]);
 
   useEffect(() => {
-    const loadCategoriesWithImages = async () => {
+    const loadValidCategories = async () => {
       try {
         const res = await api.get('/categories');
         const list = res.data.data || [];
 
         const enriched = await Promise.all(
           list.map(async (cat) => {
-            if (cat.image) return cat;
+            const candidatePaths = [];
+            if (cat.image) candidatePaths.push(cat.image);
+
             try {
               const prodRes = await api.get('/products', {
-                params: { category: cat.slug, limit: 1 },
+                params: { category: cat.slug, limit: 6 },
               });
-              const firstImg = prodRes.data.data?.[0]?.images?.[0] || '';
-              return { ...cat, image: firstImg };
+              for (const prod of prodRes.data.data || []) {
+                for (const imgPath of prod.images || []) {
+                  if (imgPath && !candidatePaths.includes(imgPath)) {
+                    candidatePaths.push(imgPath);
+                  }
+                }
+              }
             } catch {
-              return { ...cat, image: '' };
+              // ignore product fetch error
             }
+
+            for (const path of candidatePaths) {
+              const isValid = await checkImageExists(path);
+              if (isValid) {
+                return { ...cat, image: path };
+              }
+            }
+
+            return { ...cat, image: '' };
           })
         );
 
         setCategories(enriched.filter((c) => Boolean(c.image)).slice(0, 4));
       } catch {
-        // ignore
+        // ignore category fetch error
       }
     };
 
-    loadCategoriesWithImages();
+    loadValidCategories();
   }, []);
 
   if (!categories.length) return null;

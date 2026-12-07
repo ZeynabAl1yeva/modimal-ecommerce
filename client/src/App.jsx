@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header/Header';
 import Footer from './components/Footer/Footer';
 import CartDrawer from './components/CartDrawer/CartDrawer';
@@ -10,12 +10,21 @@ import BundlesPage from './pages/BundlesPage/BundlesPage';
 import SustainabilityPage from './pages/SustainabilityPage/SustainabilityPage';
 import WishlistPage from './pages/WishlistPage/WishlistPage';
 import AuthPage from './pages/AuthPage/AuthPage';
+import CartPage from './pages/CartPage/CartPage';
+import CheckoutPage from './pages/CheckoutPage/CheckoutPage';
+import {
+  PaymentSuccessPage,
+  PaymentFailedPage,
+} from './pages/PaymentStatusPage/PaymentStatusPage';
 import './App.css';
 
 const App = () => {
+  const { pathname } = useLocation();
+  const isCheckoutPage = pathname === '/checkout';
+
   return (
     <>
-      <Header />
+      {!isCheckoutPage && <Header />}
       <CartDrawer />
 
       <Routes>
@@ -29,9 +38,13 @@ const App = () => {
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/auth" element={<AuthPage />} />
         <Route path="/account" element={<AuthPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/payment-success" element={<PaymentSuccessPage />} />
+        <Route path="/payment-failed" element={<PaymentFailedPage />} />
       </Routes>
 
-      <Footer />
+      {!isCheckoutPage && <Footer />}
     </>
   );
 };

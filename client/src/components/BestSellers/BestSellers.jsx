@@ -10,19 +10,23 @@ import './BestSellers.css';
 
 const BestSellers = () => {
   const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [brokenIds, setBrokenIds] = useState({});
   const { toggleWishlist, isWishlisted } = useStore();
 
   useEffect(() => {
     api
-      .get('/products', { params: { collection: 'best-seller', limit: 3 } })
+      .get('/products', { params: { collection: 'best-seller', limit: 6 } })
       .then((res) => setProducts(res.data.data || []))
-      .catch(() => {})
-      .finally(() => setLoading(false));
+      .catch(() => {});
   }, []);
 
-  if (loading) return null;
-  if (!products.length) return null;
+  const markBroken = (id) => {
+    setBrokenIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
+
+  const visibleProducts = products.filter((p) => !brokenIds[p._id]).slice(0, 3);
+
+  if (!visibleProducts.length) return null;
 
   return (
     <section className="best-sellers">
@@ -32,13 +36,18 @@ const BestSellers = () => {
       </div>
 
       <div className="products-grid">
-        {products.map((product) => {
+        {visibleProducts.map((product) => {
           const liked = isWishlisted(product._id);
           return (
             <article className="product-card" key={product._id}>
               <div className="product-image-wrap">
                 <Link to={`/products/${product._id}`}>
-                  <SafeImage path={product.images?.[0]} alt={product.name} />
+                  <SafeImage
+                    path={product.images?.[0]}
+                    fallbacks={product.images}
+                    alt={product.name}
+                    onAllFailed={() => markBroken(product._id)}
+                  />
                 </Link>
                 <button
                   type="button"
@@ -60,12 +69,12 @@ const BestSellers = () => {
               </div>
 
               <div className="product-colors">
-                {(product.colorOptions || []).map((color) => (
+                {(product.colorOptions || []).map((c) => (
                   <span
-                    key={color.name}
+                    key={c.name}
                     className="color-dot"
-                    style={{ backgroundColor: color.hex || '#808080' }}
-                    title={color.name}
+                    style={{ backgroundColor: c.hex || '#808080' }}
+                    title={c.name}
                   />
                 ))}
               </div>

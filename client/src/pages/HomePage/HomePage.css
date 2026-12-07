@@ -1,0 +1,87 @@
+.home-page {
+    width: 100%;
+  }
+  
+  .welcome-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 12, 12, 0.35);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 400;
+  }
+  
+  .welcome-modal-card {
+    position: relative;
+    width: 100%;
+    max-width: 780px;
+    background: #ffffff;
+    padding: 64px 48px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.14);
+    box-sizing: border-box;
+  }
+  
+  .welcome-modal-close {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: #0C0C0C;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .welcome-modal-card h2 {
+    font-size: 30px;
+    font-weight: 600;
+    color: #0C0C0C;
+    margin: 0 0 24px;
+  }
+  
+  .welcome-tagline {
+    font-size: 18px;
+    font-style: italic;
+    color: #0C0C0C;
+    margin: 0 0 28px;
+  }
+  
+  .welcome-question {
+    font-size: 18px;
+    font-weight: 600;
+    color: #0C0C0C;
+    margin: 0 0 28px;
+  }
+  
+  .welcome-cta-btn {
+    width: 100%;
+    max-width: 360px;
+    height: 44px;
+    background: #5A6D57;
+    color: #ffffff;
+    border: none;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  
+  .welcome-cta-btn:hover {
+    background: #4A5B47;
+  }
+  
+  @media (max-width: 768px) {
+    .welcome-modal-card {
+      padding: 48px 24px;
+    }
+  }

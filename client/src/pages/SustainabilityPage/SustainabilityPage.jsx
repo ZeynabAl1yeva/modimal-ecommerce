@@ -1,9 +1,12 @@
+import Breadcrumb from '../../components/Common/Breadcrumb/Breadcrumb';
 import sustainabilityImg from '../../assets/Sustainability.jpg';
 import './SustainabilityPage.css';
 
 const SustainabilityPage = () => {
   return (
     <div className="sustainability-page">
+      <Breadcrumb items={[{ label: 'Sustainability' }]} />
+
       <div
         className="sust-hero"
         style={{ backgroundImage: `url(${sustainabilityImg})` }}

@@ -1,18 +1,49 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiHeart, FiFilter, FiX } from 'react-icons/fi';
+import { FiHeart, FiFilter, FiX, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import { FaHeart } from 'react-icons/fa';
 import api from '../../services/api';
+import { getImageUrl } from '../../utils/imageUrl';
 import { useStore } from '../../context/StoreContext';
+import Breadcrumb from '../../components/Common/Breadcrumb/Breadcrumb';
 import SafeImage from '../../components/Common/SafeImage';
 import Price from '../../components/Common/Price';
 import './ProductsPage.css';
 
+const ITEMS_PER_PAGE = 9;
+const imageStatusCache = new Map();
+
+const checkSingleUrl = (url) => {
+  if (!url) return Promise.resolve(false);
+  if (imageStatusCache.has(url)) return Promise.resolve(imageStatusCache.get(url));
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      imageStatusCache.set(url, true);
+      resolve(true);
+    };
+    img.onerror = () => {
+      imageStatusCache.set(url, false);
+      resolve(false);
+    };
+    img.src = url;
+  });
+};
+
+const hasWorkingImage = async (images = []) => {
+  const candidates = [...new Set((images || []).filter(Boolean))];
+  for (const path of candidates) {
+    const url = getImageUrl(path);
+    if (await checkSingleUrl(url)) return true;
+  }
+  return false;
+};
+
 const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [products, setProducts] = useState([]);
-  const [facets, setFacets] = useState(null);
-  const [pagination, setPagination] = useState(null);
+  const [allValidCatalog, setAllValidCatalog] = useState([]);
+  const [rawFacets, setRawFacets] = useState(null);
   const [loading, setLoading] = useState(true);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
@@ -26,47 +57,171 @@ const ProductsPage = () => {
   const onSale = searchParams.get('onSale') || '';
   const search = searchParams.get('search') || '';
   const sort = searchParams.get('sort') || 'newest';
-  const page = Number(searchParams.get('page')) || 1;
+  const rawPage = Number(searchParams.get('page')) || 1;
 
   const selectedColors = color ? color.split(',') : [];
   const selectedSizes = size ? size.split(',') : [];
 
+  // Bütün işlək şəkilli məhsulları bir dəfə yükləyirik
   useEffect(() => {
-    const query = {};
-    if (category) query.category = category;
-    if (collection) query.collection = collection;
-    if (color) query.color = color;
-    if (size) query.size = size;
-    if (inStock) query.inStock = inStock;
-    if (onSale) query.onSale = onSale;
-    if (search) query.search = search;
-
-    api
-      .get('/products/filters', { params: query })
-      .then((res) => setFacets(res.data.data))
-      .catch(() => {});
-  }, [category, collection, color, size, inStock, onSale, search]);
-
-  useEffect(() => {
+    let isCancelled = false;
     setLoading(true);
-    const query = { page, limit: 12, sort };
-    if (category) query.category = category;
-    if (collection) query.collection = collection;
-    if (color) query.color = color;
-    if (size) query.size = size;
-    if (inStock) query.inStock = inStock;
-    if (onSale) query.onSale = onSale;
-    if (search) query.search = search;
 
-    api
-      .get('/products', { params: query })
-      .then((res) => {
-        setProducts(res.data.data || []);
-        setPagination(res.data.pagination || null);
-      })
-      .catch(() => setProducts([]))
-      .finally(() => setLoading(false));
-  }, [category, collection, color, size, inStock, onSale, search, sort, page]);
+    const fetchAllCatalog = async () => {
+      try {
+        const [firstRes, facetRes] = await Promise.all([
+          api.get('/products', { params: { page: 1, limit: 12 } }),
+          api.get('/products/filters'),
+        ]);
+
+        let allItems = firstRes.data.data || [];
+        const totalBackendPages = firstRes.data.pagination?.totalPages || 1;
+
+        if (totalBackendPages > 1) {
+          const pagePromises = [];
+          for (let p = 2; p <= totalBackendPages; p++) {
+            pagePromises.push(api.get('/products', { params: { page: p, limit: 12 } }));
+          }
+          const restResponses = await Promise.all(pagePromises);
+          for (const r of restResponses) {
+            allItems = allItems.concat(r.data.data || []);
+          }
+        }
+
+        const checks = await Promise.all(
+          allItems.map(async (item) => ({
+            item,
+            ok: await hasWorkingImage(item.images),
+          }))
+        );
+
+        if (!isCancelled) {
+          setAllValidCatalog(checks.filter((c) => c.ok).map((c) => c.item));
+          setRawFacets(facetRes.data.data || null);
+        }
+      } catch {
+        if (!isCancelled) setAllValidCatalog([]);
+      } finally {
+        if (!isCancelled) setLoading(false);
+      }
+    };
+
+    fetchAllCatalog();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
+
+  // Filtrlərə uyğun məhsulları seçirik
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+
+    const list = allValidCatalog.filter((p) => {
+      if (category && p.category !== category) return false;
+      if (collection && !(p.collections || []).includes(collection)) return false;
+      if (selectedColors.length > 0) {
+        const prodColors = (p.colors || []).map((c) => c.toLowerCase());
+        if (!selectedColors.some((sc) => prodColors.includes(sc.toLowerCase()))) return false;
+      }
+      if (selectedSizes.length > 0) {
+        const prodSizes = p.sizes || [];
+        if (!selectedSizes.some((ss) => prodSizes.includes(ss))) return false;
+      }
+      if (inStock === 'true' && (!p.inStock || p.stockQuantity <= 0)) return false;
+      if (onSale === 'true' && !p.discountEnabled) return false;
+      if (q) {
+        const hay = `${p.name} ${p.subtitle || ''} ${p.category || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    if (sort === 'price_asc') {
+      sorted.sort((a, b) => (a.finalPrice ?? a.price) - (b.finalPrice ?? b.price));
+    } else if (sort === 'price_desc') {
+      sorted.sort((a, b) => (b.finalPrice ?? b.price) - (a.finalPrice ?? a.price));
+    } else if (sort === 'name_asc') {
+      sorted.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (sort === 'name_desc') {
+      sorted.sort((a, b) => b.name.localeCompare(a.name));
+    }
+
+    return sorted;
+  }, [allValidCatalog, category, collection, selectedColors, selectedSizes, inStock, onSale, search, sort]);
+
+  // Sol tərəfdəki sayları da real işlək məhsullara görə dəqiq hesablayırıq
+  const facets = useMemo(() => {
+    if (!rawFacets) return null;
+
+    const matchesWithout = (omitKey) =>
+      allValidCatalog.filter((p) => {
+        if (omitKey !== 'category' && category && p.category !== category) return false;
+        if (omitKey !== 'collection' && collection && !(p.collections || []).includes(collection))
+          return false;
+        if (omitKey !== 'color' && selectedColors.length > 0) {
+          const prodColors = (p.colors || []).map((c) => c.toLowerCase());
+          if (!selectedColors.some((sc) => prodColors.includes(sc.toLowerCase()))) return false;
+        }
+        if (omitKey !== 'size' && selectedSizes.length > 0) {
+          const prodSizes = p.sizes || [];
+          if (!selectedSizes.some((ss) => prodSizes.includes(ss))) return false;
+        }
+        if (inStock === 'true' && (!p.inStock || p.stockQuantity <= 0)) return false;
+        if (onSale === 'true' && !p.discountEnabled) return false;
+        return true;
+      });
+
+    const catBase = matchesWithout('category');
+    const colBase = matchesWithout('collection');
+    const colorBase = matchesWithout('color');
+
+    return {
+      categories: (rawFacets.categories || [])
+        .map((c) => ({
+          ...c,
+          count: catBase.filter((p) => p.category === c.slug).length,
+        }))
+        .filter((c) => c.count > 0),
+      collections: (rawFacets.collections || [])
+        .map((col) => ({
+          ...col,
+          count: colBase.filter((p) => (p.collections || []).includes(col.slug)).length,
+        }))
+        .filter((col) => col.count > 0),
+      colors: (rawFacets.colors || [])
+        .map((clr) => ({
+          ...clr,
+          count: colorBase.filter((p) =>
+            (p.colors || []).map((x) => x.toLowerCase()).includes(clr.slug.toLowerCase())
+          ).length,
+        }))
+        .filter((clr) => clr.count > 0),
+      sizes: rawFacets.sizes || [],
+    };
+  }, [rawFacets, allValidCatalog, category, collection, selectedColors, selectedSizes, inStock, onSale]);
+
+  const totalItems = filteredProducts.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / ITEMS_PER_PAGE));
+  const currentPage = Math.min(Math.max(1, rawPage), totalPages);
+
+  useEffect(() => {
+    if (!loading && rawPage !== currentPage) {
+      const next = new URLSearchParams(searchParams);
+      if (currentPage === 1) {
+        next.delete('page');
+      } else {
+        next.set('page', String(currentPage));
+      }
+      setSearchParams(next, { replace: true });
+    }
+  }, [loading, rawPage, currentPage, searchParams, setSearchParams]);
+
+  const paginatedProducts = useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredProducts.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredProducts, currentPage]);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -75,8 +230,9 @@ const ProductsPage = () => {
     } else {
       next.delete(key);
     }
-    if (key !== 'page') next.set('page', '1');
+    if (key !== 'page') next.delete('page');
     setSearchParams(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const toggleMultiParam = (key, val) => {
@@ -89,6 +245,19 @@ const ProductsPage = () => {
 
   const clearAllFilters = () => {
     setSearchParams({});
+  };
+
+  const getPageNumbers = (current, total) => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    if (current <= 4) {
+      return [1, 2, 3, 4, 5, '...', total];
+    }
+    if (current >= total - 3) {
+      return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+    }
+    return ['...', current - 2, current - 1, current, current + 1, current + 2, '...'];
   };
 
   const renderFilters = () => (
@@ -220,12 +389,27 @@ const ProductsPage = () => {
     </div>
   );
 
+  const breadcrumbItems =
+    category || collection
+      ? [
+          { label: 'Shop All', to: '/products' },
+          { label: (category || collection).replace(/-/g, ' ') },
+        ]
+      : search
+        ? [
+            { label: 'Shop All', to: '/products' },
+            { label: `Search: "${search}"` },
+          ]
+        : [{ label: 'Shop All' }];
+
   return (
     <div className="products-page">
+      <Breadcrumb items={breadcrumbItems} />
+
       <div className="products-page-header">
         <div>
           <h1>{category || collection ? (category || collection).replace(/-/g, ' ') : 'Shop All'}</h1>
-          {pagination && <p>{pagination.total} items</p>}
+          {!loading && <p>{totalItems} items</p>}
         </div>
 
         <div className="products-controls">
@@ -253,7 +437,7 @@ const ProductsPage = () => {
         <div className="products-main">
           {loading ? (
             <p className="status-text">Loading products...</p>
-          ) : products.length === 0 ? (
+          ) : paginatedProducts.length === 0 ? (
             <div className="empty-state">
               <p>No products match your selected filters.</p>
               <button type="button" onClick={clearAllFilters}>
@@ -262,13 +446,17 @@ const ProductsPage = () => {
             </div>
           ) : (
             <div className="catalog-grid">
-              {products.map((product) => {
+              {paginatedProducts.map((product) => {
                 const liked = isWishlisted(product._id);
                 return (
                   <article className="product-card" key={product._id}>
                     <div className="product-image-wrap">
                       <Link to={`/products/${product._id}`}>
-                        <SafeImage path={product.images?.[0]} alt={product.name} />
+                        <SafeImage
+                          path={product.images?.[0]}
+                          fallbacks={product.images}
+                          alt={product.name}
+                        />
                       </Link>
                       <button
                         type="button"
@@ -305,24 +493,47 @@ const ProductsPage = () => {
             </div>
           )}
 
-          {pagination && pagination.totalPages > 1 && (
+          {!loading && totalItems > ITEMS_PER_PAGE && (
             <div className="pagination-bar">
               <button
                 type="button"
-                disabled={!pagination.hasPrevPage}
-                onClick={() => updateParam('page', String(page - 1))}
+                className="page-arrow-btn"
+                disabled={currentPage <= 1}
+                onClick={() =>
+                  updateParam('page', currentPage - 1 === 1 ? '' : String(currentPage - 1))
+                }
+                aria-label="Previous page"
               >
-                Previous
+                <FiChevronLeft />
               </button>
-              <span>
-                Page {pagination.page} of {pagination.totalPages}
-              </span>
+
+              <div className="page-numbers-list">
+                {getPageNumbers(currentPage, totalPages).map((item, idx) =>
+                  item === '...' ? (
+                    <span key={`dots-${idx}`} className="page-dots">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      key={item}
+                      className={`page-num-btn ${currentPage === item ? 'active' : ''}`}
+                      onClick={() => updateParam('page', item === 1 ? '' : String(item))}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+              </div>
+
               <button
                 type="button"
-                disabled={!pagination.hasNextPage}
-                onClick={() => updateParam('page', String(page + 1))}
+                className="page-arrow-btn"
+                disabled={currentPage >= totalPages}
+                onClick={() => updateParam('page', String(currentPage + 1))}
+                aria-label="Next page"
               >
-                Next
+                <FiChevronRight />
               </button>
             </div>
           )}

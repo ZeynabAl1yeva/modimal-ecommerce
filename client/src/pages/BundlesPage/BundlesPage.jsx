@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import api from '../../services/api';
 import { useStore } from '../../context/StoreContext';
+import Breadcrumb from '../../components/Common/Breadcrumb/Breadcrumb';
 import SafeImage from '../../components/Common/SafeImage';
 import Price from '../../components/Common/Price';
 import './BundlesPage.css';
@@ -36,6 +37,13 @@ const BundlesPage = () => {
     if (!singleBundle) return <div className="bundles-status">Bundle not found.</div>;
     return (
       <div className="bundles-page">
+        <Breadcrumb
+          items={[
+            { label: 'Bundles', to: '/bundles' },
+            { label: singleBundle.name },
+          ]}
+        />
+
         <div className="bundle-detail-grid">
           <div className="bundle-detail-img">
             <SafeImage path={singleBundle.images?.[0]} alt={singleBundle.name} />
@@ -84,6 +92,8 @@ const BundlesPage = () => {
 
   return (
     <div className="bundles-page">
+      <Breadcrumb items={[{ label: 'Bundles' }]} />
+
       <h1>Curated Bundles</h1>
       {bundles.length === 0 ? (
         <p className="bundles-status">No active bundles available.</p>

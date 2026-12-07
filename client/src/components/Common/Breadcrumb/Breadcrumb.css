@@ -1,0 +1,26 @@
+.app-breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 24px;
+    text-transform: capitalize;
+  }
+  
+  .app-breadcrumb a {
+    color: #5A6D57;
+    text-decoration: none;
+  }
+  
+  .app-breadcrumb a:hover {
+    text-decoration: underline;
+  }
+  
+  .app-breadcrumb span {
+    color: #868686;
+  }
+  
+  .app-breadcrumb .crumb-current {
+    color: #0C0C0C;
+  }

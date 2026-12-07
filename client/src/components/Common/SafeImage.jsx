@@ -1,26 +1,51 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getImageUrl } from '../../utils/imageUrl';
 
-const SafeImage = ({ path, fallback, alt = '', className = '' }) => {
-  const [failed, setFailed] = useState(false);
-  const src = !failed ? getImageUrl(path) : null;
+const SafeImage = ({ path, fallbacks = [], alt = '', className = '', onAllFailed }) => {
+  const candidates = useMemo(() => {
+    const raw = [path, ...(Array.isArray(fallbacks) ? fallbacks : [])].filter(Boolean);
+    return [...new Set(raw)];
+  }, [path, JSON.stringify(fallbacks)]);
 
-  if (src) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    setCurrentIndex(0);
+  }, [candidates]);
+
+  const activePath = candidates[currentIndex];
+  const url = activePath ? getImageUrl(activePath) : '';
+
+  useEffect(() => {
+    if (!url && typeof onAllFailed === 'function') {
+      onAllFailed();
+    }
+  }, [url, onAllFailed]);
+
+  if (!url) {
     return (
-      <img
-        src={src}
-        alt={alt}
-        className={className}
-        onError={() => setFailed(true)}
+      <div
+        className={`safe-image-fallback ${className}`}
+        aria-label={alt}
+        style={{
+          width: '100%',
+          height: '100%',
+          backgroundColor: '#F0F2EF',
+        }}
       />
     );
   }
 
-  if (fallback) {
-    return <img src={fallback} alt={alt} className={className} />;
-  }
-
-  return <div className={className}>{alt || 'Şəkil yoxdur'}</div>;
+  return (
+    <img
+      key={url}
+      src={url}
+      alt={alt}
+      className={className}
+      loading="lazy"
+      onError={() => setCurrentIndex((prev) => prev + 1)}
+    />
+  );
 };
 
 export default SafeImage;

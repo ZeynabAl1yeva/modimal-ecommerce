@@ -1,71 +1,336 @@
 .modiweek-page {
-    max-width: 1440px;
-    margin: 0 auto;
-    padding: 48px 108px 0;
-    box-sizing: border-box;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 108px 90px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  background: #ffffff;
+}
+
+.modiweek-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+
+.modiweek-breadcrumb a {
+  color: #748C70;
+  text-decoration: none;
+}
+
+.modiweek-breadcrumb span:nth-child(2) {
+  color: #748C70;
+}
+
+.modiweek-breadcrumb span:last-child {
+  color: #202020;
+}
+
+.modiweek-day-title {
+  font-size: 32px;
+  font-weight: 600;
+  color: #0C0C0C;
+  margin: 0 0 28px;
+}
+
+.modiweek-loading {
+  padding: 60px 0;
+  text-align: center;
+  color: #606060;
+  font-size: 15px;
+}
+
+.modiweek-featured-grid {
+  display: grid;
+  grid-template-columns: 440px 1fr;
+  gap: 96px;
+  align-items: start;
+  margin-bottom: 64px;
+}
+
+.modiweek-hero-card {
+  width: 100%;
+  aspect-ratio: 3 / 4.4;
+  background: transparent;
+  overflow: hidden;
+}
+
+.modiweek-hero-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.modiweek-shop-look {
+  padding-top: 40px;
+}
+
+.shop-look-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0C0C0C;
+  margin: 0 0 10px;
+}
+
+.shop-look-header p {
+  font-size: 14px;
+  color: #202020;
+  margin: 0 0 22px;
+}
+
+.shop-look-items-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 290px));
+  gap: 24px;
+  align-items: start;
+}
+
+.look-product-card {
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.look-product-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 3.8;
+  background: transparent;
+  overflow: hidden;
+}
+
+.look-product-img-wrap a,
+.look-product-img-wrap img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.look-product-img-wrap img {
+  object-fit: cover;
+  object-position: top center;
+  background: transparent;
+}
+
+.look-new-badge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: #ffffff;
+  color: #0C0C0C;
+  font-size: 12px;
+  font-weight: 400;
+  padding: 5px 16px;
+  z-index: 2;
+}
+
+.look-wish-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: transparent;
+  border: none;
+  font-size: 19px;
+  color: #0C0C0C;
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+}
+
+.look-wish-btn .liked {
+  color: #B42318;
+}
+
+.look-product-meta {
+  padding-top: 12px;
+  background: transparent;
+}
+
+.look-product-name {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #0C0C0C;
+  text-decoration: none;
+  margin-bottom: 6px;
+}
+
+.look-product-sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: #202020;
+  margin-bottom: 10px;
+}
+
+.look-product-sub-row strong {
+  font-weight: 700;
+  color: #0C0C0C;
+}
+
+.look-product-swatches {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.look-swatch-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.modiweek-days-section {
+  width: 100%;
+}
+
+.desktop-days-strip {
+  display: flex;
+  gap: 24px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+}
+
+.desktop-days-strip .modiweek-day-card {
+  flex: 0 0 288px;
+}
+
+.modiweek-day-card {
+  cursor: pointer;
+  background: transparent;
+  transition: opacity 0.2s ease;
+}
+
+.modiweek-day-card:hover {
+  opacity: 0.92;
+}
+
+.modiweek-day-img-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4.2;
+  background: transparent;
+  overflow: hidden;
+}
+
+.modiweek-day-img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.modiweek-day-card h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0C0C0C;
+  margin: 14px 0 0;
+}
+
+.modiweek-day-card.is-current h3 {
+  color: #5A6D57;
+}
+
+.mobile-days-wrapper {
+  display: none;
+}
+
+@media (max-width: 1180px) {
+  .modiweek-page {
+    padding: 24px 32px 72px;
   }
-  
-  .modiweek-page-head {
-    margin-bottom: 32px;
+
+  .modiweek-featured-grid {
+    grid-template-columns: 360px 1fr;
+    gap: 40px;
   }
-  
-  .modiweek-page-head h1 {
-    font-size: 32px;
-    font-weight: 600;
-    margin: 0 0 8px;
+}
+
+@media (max-width: 820px) {
+  .modiweek-page {
+    padding: 20px 20px 60px;
   }
-  
-  .modiweek-page-head p {
-    font-size: 15px;
-    color: #606060;
-    margin: 0;
+
+  .modiweek-day-title {
+    font-size: 26px;
+    margin-bottom: 18px;
   }
-  
-  .modiweek-days-tabs {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 36px;
+
+  .modiweek-featured-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin-bottom: 40px;
   }
-  
-  .modiweek-days-tabs button {
-    padding: 10px 20px;
-    border: 1px solid #CBCBCB;
-    background: #ffffff;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 14px;
-    cursor: pointer;
+
+  .modiweek-shop-look {
+    padding-top: 0;
   }
-  
-  .modiweek-days-tabs button.active {
-    background: #5A6D57;
-    color: #ffffff;
-    border-color: #5A6D57;
+
+  .shop-look-items-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
   }
-  
-  .modiweek-status {
-    text-align: center;
-    padding: 60px 0;
+
+  .look-product-sub-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
-  
-  .modiweek-products-grid {
+
+  .look-product-sub-row strong {
+    align-self: flex-end;
+  }
+
+  .desktop-days-strip {
+    display: none;
+  }
+
+  .mobile-days-wrapper {
+    display: block;
+  }
+
+  .mobile-days-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 24px;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
   }
-  
-  @media (max-width: 1024px) {
-    .modiweek-page {
-      padding: 24px 24px 0;
-    }
-  
-    .modiweek-products-grid {
-      grid-template-columns: repeat(2, 1fr);
-    }
+
+  .mobile-days-dots {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 24px;
   }
-  
-  @media (max-width: 600px) {
-    .modiweek-products-grid {
-      grid-template-columns: 1fr;
-    }
+
+  .day-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: #8E9B8C;
+    cursor: pointer;
+    transition: background-color 0.2s;
   }
+
+  .day-dot.active {
+    background: #DFDFDF;
+  }
+}

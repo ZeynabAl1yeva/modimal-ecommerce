@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { FiTrash2 } from 'react-icons/fi';
 import { useStore } from '../../context/StoreContext';
+import Breadcrumb from '../../components/Common/Breadcrumb/Breadcrumb';
 import SafeImage from '../../components/Common/SafeImage';
 import Price from '../../components/Common/Price';
 import './WishlistPage.css';
@@ -10,6 +11,8 @@ const WishlistPage = () => {
 
   return (
     <div className="wishlist-page">
+      <Breadcrumb items={[{ label: 'Wishlist' }]} />
+
       <h1>My Wishlist ({wishlist.length})</h1>
 
       {wishlist.length === 0 ? (
@@ -23,7 +26,11 @@ const WishlistPage = () => {
             <article className="product-card" key={product._id}>
               <div className="product-image-wrap">
                 <Link to={`/products/${product._id}`}>
-                  <SafeImage path={product.images?.[0]} alt={product.name} />
+                  <SafeImage
+                    path={product.images?.[0]}
+                    fallbacks={product.images}
+                    alt={product.name}
+                  />
                 </Link>
                 <button
                   type="button"
