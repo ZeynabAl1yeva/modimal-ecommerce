@@ -61,25 +61,14 @@ const ModiweekPage = () => {
     const loadModiweekData = async () => {
       setLoading(true);
       try {
-        const [modiRes, prodRes] = await Promise.allSettled([
-          api.get('/products', { params: { collection: 'modiweek', limit: 30 } }),
-          api.get('/products', { params: { page: 1, limit: 30 } }),
-        ]);
+        const res = await api.get('/products', {
+          params: { collection: 'modiweek', limit: 30 },
+        });
 
-        const rawModi =
-          modiRes.status === 'fulfilled' ? modiRes.value.data?.data || [] : [];
-        const rawAll =
-          prodRes.status === 'fulfilled' ? prodRes.value.data?.data || [] : [];
-
-        const merged = [...rawModi];
-        for (const p of rawAll) {
-          if (!merged.some((m) => m._id === p._id)) {
-            merged.push(p);
-          }
-        }
+        const rawModi = res.data?.data || [];
 
         const validated = await Promise.all(
-          merged.map(async (prod) => {
+          rawModi.map(async (prod) => {
             const validImgs = [];
             for (const imgPath of prod.images || []) {
               if (await checkImageExists(imgPath)) {
@@ -90,11 +79,11 @@ const ModiweekPage = () => {
           })
         );
 
-        const cleanProducts = validated.filter(Boolean);
+        const modiweekProducts = validated.filter(Boolean);
         const mapped = {};
 
         DAYS_ORDER.forEach((day, idx) => {
-          const matched = cleanProducts.filter(
+          const matched = modiweekProducts.filter(
             (p) =>
               p.modiweekDay?.toLowerCase() === day.toLowerCase() ||
               p.day?.toLowerCase() === day.toLowerCase()
@@ -102,20 +91,19 @@ const ModiweekPage = () => {
 
           const p1 =
             matched[0] ||
-            cleanProducts[(idx * 2) % (cleanProducts.length || 1)] ||
+            modiweekProducts[(idx * 2) % (modiweekProducts.length || 1)] ||
             null;
 
           let p2 =
             matched[1] ||
-            cleanProducts[(idx * 2 + 1) % (cleanProducts.length || 1)] ||
+            modiweekProducts[(idx * 2 + 1) % (modiweekProducts.length || 1)] ||
             null;
 
-          if (p1 && p2 && p1._id === p2._id && cleanProducts.length > 1) {
-            p2 = cleanProducts.find((item) => item._id !== p1._id) || p2;
+          if (p1 && p2 && p1._id === p2._id && modiweekProducts.length > 1) {
+            p2 = modiweekProducts.find((item) => item._id !== p1._id) || p2;
           }
 
           const heroImage =
-            p1?.images?.[1] ||
             p1?.images?.[0] ||
             FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
 

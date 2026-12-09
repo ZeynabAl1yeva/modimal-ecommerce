@@ -1,17 +1,81 @@
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FiX, FiMinus, FiPlus } from 'react-icons/fi';
+import { FiX } from 'react-icons/fi';
+import api from '../../services/api';
 import { useStore } from '../../context/StoreContext';
 import SafeImage from '../../components/Common/SafeImage';
 import './CartPage.css';
 
 const CartPage = () => {
-  const { cart, updateCartQuantity, removeFromCart } = useStore();
+  const { cart, updateCartQty, removeFromCart } = useStore();
+  const [stockMap, setStockMap] = useState({});
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+
+    const fetchStocks = async () => {
+      const productIds = [
+        ...new Set(cart.map((item) => item.productId).filter(Boolean)),
+      ];
+      if (productIds.length === 0) return;
+
+      const results = await Promise.all(
+        productIds.map(async (id) => {
+          try {
+            const res = await api.get(`/products/${id}`);
+            const prod = res.data?.data || res.data;
+            return [id, prod];
+          } catch {
+            return [id, null];
+          }
+        })
+      );
+
+      if (!active) return;
+      const nextMap = {};
+      for (const [id, prod] of results) {
+        if (prod) {
+          nextMap[id] = prod;
+        }
+      }
+      setStockMap(nextMap);
+    };
+
+    fetchStocks();
+    return () => {
+      active = false;
+    };
+  }, [cart.length]);
+
+  const resolveItemStock = (item) => {
+    const liveProd = item.productId ? stockMap[item.productId] : null;
+
+    if (liveProd) {
+      if (Array.isArray(liveProd.sizes) && item.size) {
+        const sizeObj = liveProd.sizes.find(
+          (s) => typeof s === 'object' && s.size === item.size
+        );
+        if (sizeObj && Number.isFinite(Number(sizeObj.stock))) {
+          return Number(sizeObj.stock);
+        }
+      }
+      if (Number.isFinite(Number(liveProd.stock))) {
+        return Number(liveProd.stock);
+      }
+      if (Number.isFinite(Number(liveProd.countInStock))) {
+        return Number(liveProd.countInStock);
+      }
+    }
+
+    const fallback = Number(item.stock ?? item.countInStock);
+    return Number.isFinite(fallback) && fallback > 0 ? fallback : null;
+  };
 
   const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
-  const tax = +(subtotal * 0.08).toFixed(2);
-  const totalOrder = +(subtotal + tax).toFixed(2);
+  const tax = subtotal * 0.08;
+  const totalOrders = subtotal + tax;
 
   return (
     <div className="full-cart-page">
@@ -27,10 +91,10 @@ const CartPage = () => {
 
       {cart.length === 0 ? (
         <div className="full-cart-empty">
-          <h2>Your Shopping Bag Is Empty</h2>
-          <p>Discover Modimal And Add Products To Your Bag</p>
+          <h2>Your cart is empty</h2>
+          <p>Looks like you haven&apos;t added anything to your cart yet.</p>
           <Link to="/products" className="cart-next-btn">
-            Collection
+            Continue Shopping
           </Link>
         </div>
       ) : (
@@ -44,75 +108,82 @@ const CartPage = () => {
 
           <div className="full-cart-rows">
             {cart.map((item, idx) => {
-              const key = item.key || `${item.productId || item.bundleId}-${item.size || ''}-${idx}`;
-              const unitPrice = Number(item.price);
-              const lineTotal = unitPrice * item.quantity;
+              const maxStock = resolveItemStock(item);
+              const isAtMax = maxStock !== null && item.quantity >= maxStock;
+              const isAtMin = item.quantity <= 1;
 
               return (
-                <div className="full-cart-row" key={key}>
+                <div
+                  className="full-cart-row"
+                  key={`${item.productId || item.bundleId}-${item.size || 'default'}-${idx}`}
+                >
                   <div className="full-cart-product-col">
-                    <div className="full-cart-thumb">
-                      <SafeImage path={item.image} alt={item.name} />
-                    </div>
+                    <Link
+                      to={item.productId ? `/products/${item.productId}` : '/bundles'}
+                      className="full-cart-thumb"
+                    >
+                      <SafeImage path={item.image || item.images?.[0]} alt={item.name} />
+                    </Link>
+
                     <div className="full-cart-prod-info">
                       <div className="full-cart-prod-title-row">
-                        <Link to={item.productId ? `/products/${item.productId}` : '/products'}>
+                        <Link to={item.productId ? `/products/${item.productId}` : '/bundles'}>
                           {item.name}
                         </Link>
                         <button
                           type="button"
                           className="full-cart-remove-btn"
-                          onClick={() =>
-                            removeFromCart(item.key || item.productId || item.bundleId, item.size)
-                          }
+                          onClick={() => removeFromCart(idx)}
                           aria-label="Remove item"
                         >
                           <FiX />
                         </button>
                       </div>
+
                       {item.size && <p>Size: {item.size}</p>}
-                      <p>Color: {item.color || 'White'}</p>
+                      {item.color && <p>Color: {item.color}</p>}
+                      {maxStock !== null && (
+                        <p className="full-cart-stock-note">
+                          {isAtMax
+                            ? `Max stock limit reached (${maxStock} available)`
+                            : `In stock: ${maxStock}`}
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="full-cart-price-col">
-                    <span className="mobile-col-label">Price:</span>
-                    <span>${unitPrice.toFixed(2)}</span>
+                    <span className="mobile-col-label">Price</span>
+                    <span>${Number(item.price).toFixed(2)}</span>
                   </div>
 
                   <div className="full-cart-qty-col">
-                    <div className="modimal-qty-stepper">
+                    <span className="mobile-col-label">Quantity</span>
+                    <div className="full-cart-qty-box">
                       <button
                         type="button"
-                        onClick={() =>
-                          updateCartQuantity(
-                            item.key || item.productId || item.bundleId,
-                            item.quantity - 1,
-                            item.size
-                          )
-                        }
+                        onClick={() => updateCartQty(idx, -1)}
+                        disabled={isAtMin}
+                        aria-label="Decrease quantity"
                       >
-                        <FiMinus />
+                        −
                       </button>
                       <span>{item.quantity}</span>
                       <button
                         type="button"
-                        onClick={() =>
-                          updateCartQuantity(
-                            item.key || item.productId || item.bundleId,
-                            item.quantity + 1,
-                            item.size
-                          )
-                        }
+                        onClick={() => updateCartQty(idx, 1)}
+                        disabled={isAtMax}
+                        title={isAtMax ? `Only ${maxStock} in stock` : 'Increase quantity'}
+                        aria-label="Increase quantity"
                       >
-                        <FiPlus />
+                        +
                       </button>
                     </div>
                   </div>
 
                   <div className="full-cart-total-col">
-                    <span className="mobile-col-label">Total:</span>
-                    <span>${lineTotal.toFixed(2)}</span>
+                    <span className="mobile-col-label">Total</span>
+                    <span>${(Number(item.price) * item.quantity).toFixed(2)}</span>
                   </div>
                 </div>
               );
@@ -135,14 +206,12 @@ const CartPage = () => {
               </div>
               <div className="summary-line total-order-line">
                 <span>Total Orders:</span>
-                <span>${totalOrder.toFixed(2)}</span>
+                <span>${totalOrders.toFixed(2)}</span>
               </div>
-
               <p className="summary-tax-note">
                 The total amount you pay includes all applicable customs duties &amp; taxes. We
                 guarantee no additional charges on delivery
               </p>
-
               <div className="summary-next-wrap">
                 <button
                   type="button"

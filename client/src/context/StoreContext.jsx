@@ -3,19 +3,45 @@ import api from '../services/api';
 
 const StoreContext = createContext();
 
+const USER_KEY = 'modimal_user';
+const TOKEN_KEY = 'modimal_token';
+const CART_KEY = 'modimal_cart';
+const WISHLIST_KEY = 'modimal_wishlist';
+
+const getStoredUser = () => {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const getMaxStock = (item) => {
+  const rawStock = item?.stock ?? item?.countInStock ?? item?.maxStock;
+  const parsed = Number(rawStock);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : Infinity;
+};
+
 export const StoreProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(() => localStorage.getItem('modimal_token') || '');
+  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
+  const [user, setUser] = useState(() =>
+    localStorage.getItem(TOKEN_KEY) ? getStoredUser() : null
+  );
+  const [authLoading, setAuthLoading] = useState(() =>
+    Boolean(localStorage.getItem(TOKEN_KEY))
+  );
+
   const [cart, setCart] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('modimal_cart')) || [];
+      return JSON.parse(localStorage.getItem(CART_KEY)) || [];
     } catch {
       return [];
     }
   });
   const [wishlist, setWishlist] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('modimal_wishlist')) || [];
+      return JSON.parse(localStorage.getItem(WISHLIST_KEY)) || [];
     } catch {
       return [];
     }
@@ -23,36 +49,94 @@ export const StoreProvider = ({ children }) => {
   const [isCartOpen, setIsCartOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('modimal_cart', JSON.stringify(cart));
+    localStorage.setItem(CART_KEY, JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem('modimal_wishlist', JSON.stringify(wishlist));
+    localStorage.setItem(WISHLIST_KEY, JSON.stringify(wishlist));
   }, [wishlist]);
+
+  useEffect(() => {
+    if (user) {
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(USER_KEY);
+    }
+  }, [user]);
 
   useEffect(() => {
     if (!token) {
       setUser(null);
+      setAuthLoading(false);
       return;
     }
+
+    let active = true;
+    setAuthLoading(true);
+
     api
       .get('/auth/me')
-      .then((res) => setUser(res.data.data))
-      .catch(() => {
-        logout();
+      .then((res) => {
+        if (!active) return;
+        const freshUser = res.data?.data || res.data?.user || res.data;
+        if (freshUser && typeof freshUser === 'object') {
+          setUser((prev) => ({ ...(prev || {}), ...freshUser }));
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        if (err?.response?.status === 401) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(USER_KEY);
+          localStorage.removeItem(CART_KEY);
+          localStorage.removeItem(WISHLIST_KEY);
+          setToken('');
+          setUser(null);
+          setCart([]);
+          setWishlist([]);
+          setIsCartOpen(false);
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, [token]);
 
   const loginSuccess = ({ token: newToken, user: newUser }) => {
-    localStorage.setItem('modimal_token', newToken);
-    setToken(newToken);
-    setUser(newUser);
+    if (newToken) {
+      localStorage.setItem(TOKEN_KEY, newToken);
+      setToken(newToken);
+    }
+    if (newUser) {
+      localStorage.setItem(USER_KEY, JSON.stringify(newUser));
+      setUser(newUser);
+    }
+    setAuthLoading(false);
+  };
+
+  const updateUser = (updates) => {
+    setUser((prev) => {
+      const next = { ...(prev || {}), ...updates };
+      localStorage.setItem(USER_KEY, JSON.stringify(next));
+      return next;
+    });
   };
 
   const logout = () => {
-    localStorage.removeItem('modimal_token');
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(CART_KEY);
+    localStorage.removeItem(WISHLIST_KEY);
     setToken('');
     setUser(null);
+    setCart([]);
+    setWishlist([]);
+    setIsCartOpen(false);
+    setAuthLoading(false);
   };
 
   const addToCart = (item) => {
@@ -64,12 +148,30 @@ export const StoreProvider = ({ children }) => {
           i.bundleId === item.bundleId &&
           i.size === item.size
       );
+
+      const maxStock = getMaxStock(item);
+      const addQty = item.quantity || 1;
+
       if (idx > -1) {
         const updated = [...prev];
-        updated[idx].quantity += item.quantity || 1;
+        const currentStock = getMaxStock({ ...updated[idx], ...item });
+        const nextQty = Math.min(updated[idx].quantity + addQty, currentStock);
+        updated[idx] = {
+          ...updated[idx],
+          stock: Number.isFinite(currentStock) ? currentStock : updated[idx].stock,
+          quantity: nextQty,
+        };
         return updated;
       }
-      return [...prev, { ...item, quantity: item.quantity || 1 }];
+
+      return [
+        ...prev,
+        {
+          ...item,
+          stock: Number.isFinite(maxStock) ? maxStock : item.stock,
+          quantity: Math.min(addQty, maxStock),
+        },
+      ];
     });
     setIsCartOpen(true);
   };
@@ -77,7 +179,12 @@ export const StoreProvider = ({ children }) => {
   const updateCartQty = (index, delta) => {
     setCart((prev) =>
       prev
-        .map((item, idx) => (idx === index ? { ...item, quantity: item.quantity + delta } : item))
+        .map((item, idx) => {
+          if (idx !== index) return item;
+          const maxStock = getMaxStock(item);
+          const nextQty = Math.min(item.quantity + delta, maxStock);
+          return { ...item, quantity: nextQty };
+        })
         .filter((item) => item.quantity > 0)
     );
   };
@@ -102,7 +209,9 @@ export const StoreProvider = ({ children }) => {
       value={{
         user,
         token,
+        authLoading,
         loginSuccess,
+        updateUser,
         logout,
         cart,
         addToCart,

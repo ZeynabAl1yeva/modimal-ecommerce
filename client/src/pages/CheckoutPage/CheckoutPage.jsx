@@ -6,8 +6,6 @@ import {
   FiSmartphone,
   FiChevronLeft,
   FiX,
-  FiMinus,
-  FiPlus,
   FiMail,
   FiMapPin,
   FiHome,
@@ -21,7 +19,7 @@ import logoImg from '../../assets/Logo.png';
 import './CheckoutPage.css';
 
 const CheckoutPage = () => {
-  const { cart, user, updateCartQuantity, removeFromCart, clearCart } = useStore();
+  const { cart, user, removeFromCart, clearCart } = useStore();
   const navigate = useNavigate();
 
   // 'info' | 'shipping' | 'payment'
@@ -498,6 +496,7 @@ const CheckoutPage = () => {
             <div className="checkout-cart-items">
               {cart.map((item, idx) => {
                 const key = item.key || `${item.productId || item.bundleId}-${item.size || ''}-${idx}`;
+                const exactItemTotal = (Number(item.price) * Number(item.quantity)).toFixed(2);
                 return (
                   <div className="cart-drawer-item" key={key}>
                     <div className="cart-drawer-img-box">
@@ -513,9 +512,7 @@ const CheckoutPage = () => {
                         <button
                           type="button"
                           className="cart-drawer-remove"
-                          onClick={() =>
-                            removeFromCart(item.key || item.productId || item.bundleId, item.size)
-                          }
+                          onClick={() => removeFromCart(idx)}
                         >
                           <FiX />
                         </button>
@@ -525,37 +522,8 @@ const CheckoutPage = () => {
                       <p className="cart-drawer-meta">Color: {item.color || 'White'}</p>
 
                       <div className="cart-drawer-item-bottom">
-                        <div className="modimal-qty-stepper">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCartQuantity(
-                                item.key || item.productId || item.bundleId,
-                                item.quantity - 1,
-                                item.size
-                              )
-                            }
-                          >
-                            <FiMinus />
-                          </button>
-                          <span>{item.quantity}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCartQuantity(
-                                item.key || item.productId || item.bundleId,
-                                item.quantity + 1,
-                                item.size
-                              )
-                            }
-                          >
-                            <FiPlus />
-                          </button>
-                        </div>
-
-                        <span className="cart-drawer-price">
-                          $ {Number(item.price * item.quantity).toFixed(0)}
-                        </span>
+                        <span className="checkout-item-count">Count: {item.quantity}</span>
+                        <span className="cart-drawer-price">${exactItemTotal}</span>
                       </div>
                     </div>
                   </div>

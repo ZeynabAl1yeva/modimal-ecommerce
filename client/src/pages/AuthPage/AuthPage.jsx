@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { FiEye, FiEyeOff, FiX } from 'react-icons/fi';
 import { FaApple, FaFacebook } from 'react-icons/fa';
 import { FcGoogle } from 'react-icons/fc';
@@ -20,13 +20,38 @@ const AuthPage = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const store = useStore();
+  const { user, loginSuccess, authLoading } = useStore();
   const navigate = useNavigate();
+
+  if (!authLoading && user) {
+    return <Navigate to="/profile" replace />;
+  }
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setError('');
     setShowPassword(false);
+  };
+
+  const extractSession = (resData, fallbackEmail, fallbackName) => {
+    const root = resData?.data || resData || {};
+    const authToken = root.token || resData?.token || '';
+    const rawUser = root.user || (root.email ? root : null);
+
+    const normalizedUser = {
+      _id: rawUser?._id || rawUser?.id || `local-${Date.now()}`,
+      name:
+        rawUser?.name ||
+        rawUser?.fullName ||
+        fallbackName ||
+        (fallbackEmail ? fallbackEmail.split('@')[0] : 'Member'),
+      email: rawUser?.email || fallbackEmail || '',
+      role: rawUser?.role || 'customer',
+      phone: rawUser?.phone || '',
+      city: rawUser?.city || '',
+    };
+
+    return { token: authToken, user: normalizedUser };
   };
 
   const handleSubmit = async (e) => {
@@ -36,31 +61,24 @@ const AuthPage = () => {
 
     try {
       if (mode === 'login') {
-        if (typeof store?.login === 'function') {
-          await store.login({ email, password });
-        } else {
-          const res = await api.post('/auth/login', { email, password });
-          const token = res.data?.token || res.data?.data?.token;
-          if (token) localStorage.setItem('token', token);
-        }
+        const res = await api.post('/auth/login', { email, password });
+        const session = extractSession(res.data, email);
+        loginSuccess(session);
         sessionStorage.setItem('modimal_show_welcome', 'true');
-        navigate('/');
+        navigate('/', { replace: true });
       } else {
+        const fullName = `${firstName} ${lastName}`.trim();
         const payload = {
-          name: `${firstName} ${lastName}`.trim(),
+          name: fullName,
           email,
           password,
         };
 
-        if (typeof store?.register === 'function') {
-          await store.register(payload);
-        } else if (typeof store?.signup === 'function') {
-          await store.signup(payload);
-        } else {
-          await api.post('/auth/register', payload);
-        }
-
-        setVerifyModalEmail(email);
+        const res = await api.post('/auth/register', payload);
+        const session = extractSession(res.data, email, fullName);
+        loginSuccess(session);
+        sessionStorage.setItem('modimal_show_welcome', 'true');
+        navigate('/', { replace: true });
       }
     } catch (err) {
       const serverMsg =
@@ -73,11 +91,10 @@ const AuthPage = () => {
       setSubmitting(false);
     }
   };
-
+  
   const handleCloseVerifyModal = () => {
     setVerifyModalEmail('');
-    setPassword('');
-    setMode('login');
+    navigate('/profile', { replace: true });
   };
 
   return (

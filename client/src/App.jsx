@@ -10,6 +10,7 @@ import BundlesPage from './pages/BundlesPage/BundlesPage';
 import SustainabilityPage from './pages/SustainabilityPage/SustainabilityPage';
 import WishlistPage from './pages/WishlistPage/WishlistPage';
 import AuthPage from './pages/AuthPage/AuthPage';
+import ProfilePage from './pages/ProfilePage/ProfilePage';
 import CartPage from './pages/CartPage/CartPage';
 import CheckoutPage from './pages/CheckoutPage/CheckoutPage';
 import {
@@ -37,7 +38,8 @@ const App = () => {
         <Route path="/sustainability" element={<SustainabilityPage />} />
         <Route path="/wishlist" element={<WishlistPage />} />
         <Route path="/auth" element={<AuthPage />} />
-        <Route path="/account" element={<AuthPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/account" element={<ProfilePage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
         <Route path="/payment-success" element={<PaymentSuccessPage />} />

@@ -122,6 +122,9 @@ const Header = () => {
     setMobileAccordion((prev) => (prev === key ? '' : key));
   };
 
+  const accountTarget = user ? '/profile' : '/auth';
+  const isAccountRouteActive = pathname === '/auth' || pathname === '/profile' || pathname === '/account';
+
   return (
     <header className="header" onMouseLeave={closeMega}>
       {isHomePage && (
@@ -213,9 +216,10 @@ const Header = () => {
             <FiSearch />
           </button>
           <Link
-            to={user ? '/account' : '/auth'}
-            className={`desktop-user-btn ${pathname === '/auth' || pathname === '/account' ? 'active' : ''}`}
-            title={user ? user.name : 'Account'}
+            to={accountTarget}
+            className={`desktop-user-btn ${isAccountRouteActive ? 'active' : ''}`}
+            title={user ? user.name || 'My Profile' : 'Account'}
+            aria-label={user ? 'My Profile' : 'Account'}
           >
             <FiUser />
           </Link>
@@ -257,7 +261,6 @@ const Header = () => {
         <>
           <div className="mega-backdrop" onClick={closeMega} />
           <div className="mega-menu" onMouseLeave={closeMega}>
-            {/* 1. COLLECTION MEGA MENU */}
             {activeMega === 'collection' && (
               <div className="mega-container">
                 <div className="mega-cols three-cols">
@@ -309,7 +312,6 @@ const Header = () => {
               </div>
             )}
 
-            {/* 2. NEW IN MEGA MENU */}
             {activeMega === 'new-in' && (
               <div className="mega-container">
                 <div className="mega-cols two-cols">
@@ -351,7 +353,6 @@ const Header = () => {
               </div>
             )}
 
-            {/* 3. PLUS SIZE MEGA MENU */}
             {activeMega === 'plus-size' && (
               <div className="mega-container">
                 <div className="mega-cols one-col">
@@ -387,7 +388,6 @@ const Header = () => {
               </div>
             )}
 
-            {/* 4. SUSTAINABILITY MEGA MENU */}
             {activeMega === 'sustainability' && (
               <div className="mega-container">
                 <div className="mega-cols one-col">
@@ -468,7 +468,6 @@ const Header = () => {
             </div>
 
             <div className="mobile-accordion-list">
-              {/* Collection */}
               <div className="mobile-acc-item">
                 <button
                   type="button"
@@ -496,7 +495,6 @@ const Header = () => {
                 )}
               </div>
 
-              {/* New In */}
               <div className="mobile-acc-item">
                 <button
                   type="button"
@@ -519,7 +517,6 @@ const Header = () => {
                 )}
               </div>
 
-              {/* Modiweek */}
               <div className="mobile-acc-item">
                 <button
                   type="button"
@@ -540,7 +537,6 @@ const Header = () => {
                 )}
               </div>
 
-              {/* Plus Size */}
               <div className="mobile-acc-item">
                 <button
                   type="button"
@@ -566,7 +562,6 @@ const Header = () => {
                 )}
               </div>
 
-              {/* Sustainability */}
               <div className="mobile-acc-item">
                 <button
                   type="button"
@@ -593,11 +588,11 @@ const Header = () => {
             <div className="mobile-drawer-auth-bar">
               {user ? (
                 <Link
-                  to="/account"
+                  to="/profile"
                   className="mobile-auth-outline-btn full"
                   onClick={() => setMobileOpen(false)}
                 >
-                  <FiUser /> {user.name}
+                  <FiUser /> My Profile
                 </Link>
               ) : (
                 <>
