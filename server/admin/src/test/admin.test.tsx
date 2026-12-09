@@ -12,6 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { App } from "../App";
 import { ImageEditor } from "../components/ImageEditor";
+import { VideoEditor } from "../components/VideoEditor";
 import { previewPricing } from "../utils/pricing";
 import { ToastProvider } from "../components/UI";
 import {
@@ -1833,4 +1834,204 @@ describe("bundle management", () => {
       false,
     );
   });
+});
+
+const videoOne = "/videos/upload-demo-00000000-0000-0000-0000-000000000001.mp4";
+const videoTwo = "/videos/upload-demo-00000000-0000-0000-0000-000000000002.mp4";
+const videoMedia = {
+  id: videoOne.slice(8),
+  filename: videoOne.slice(8),
+  originalFilename: "lookbook.mp4",
+  url: videoOne,
+  mediaType: "video",
+  mimeType: "video/mp4",
+  size: 81565,
+  isPublished: true,
+  createdAt: "2026-12-07T08:00:00Z",
+  status: "ready",
+  referenced: false,
+  previewUrl: "/api/admin/uploads/" + videoOne.slice(8) + "/preview",
+};
+function mockVideos() {
+  const previous = vi.mocked(api).getMockImplementation()!;
+  vi.mocked(api).mockImplementation(
+    async (path, method = "GET", body, signal) => {
+      if (path === "/uploads/config")
+        return envelope({ maxVideoSizeMB: 50 }) as never;
+      if (path.startsWith("/uploads?")) return envelope([videoMedia]) as never;
+      return previous(path, method, body, signal);
+    },
+  );
+}
+describe("MP4 media and product videos", () => {
+  it("previews, reorders and removes references without calling media deletion", async () => {
+    const change = vi.fn();
+    renderWidget(
+      <VideoEditor value={[videoOne, videoTwo]} onChange={change} />,
+    );
+    expect(screen.getByLabelText("Product video 1").tagName).toBe("VIDEO");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Move video 2 earlier" }),
+    );
+    expect(change).toHaveBeenCalledWith([videoTwo, videoOne]);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Remove video 1 from record" }),
+    );
+    expect(change).toHaveBeenCalledWith([videoTwo]);
+    expect(api).not.toHaveBeenCalledWith(
+      expect.stringContaining("/uploads/"),
+      "DELETE",
+    );
+  });
+  it("selects published videos from the paginated existing media library", async () => {
+    mockVideos();
+    const change = vi.fn();
+    renderWidget(<VideoEditor value={[]} onChange={change} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Video library" }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Select lookbook.mp4" }),
+    );
+    expect(change).toHaveBeenCalledWith([videoOne]);
+    expect(api).toHaveBeenCalledWith(
+      "/uploads?type=video&limit=12&page=1",
+      "GET",
+      undefined,
+      expect.any(AbortSignal),
+    );
+  });
+  it("uploads multipart MP4 with progress and explicit product publication", async () => {
+    mockVideos();
+    const change = vi.fn();
+    vi.mocked(client.post).mockImplementationOnce(
+      async (_path, body, config) => {
+        (config?.onUploadProgress as (e: unknown) => void)?.({
+          loaded: 1,
+          total: 2,
+        });
+        expect(body).toBeInstanceOf(FormData);
+        return { data: envelope([videoMedia]) };
+      },
+    );
+    renderWidget(<VideoEditor value={[]} onChange={change} />);
+    fireEvent.change(screen.getByLabelText("Upload MP4 videos"), {
+      target: {
+        files: [new File(["fixture"], "lookbook.mp4", { type: "video/mp4" })],
+      },
+    });
+    await waitFor(() => expect(change).toHaveBeenCalledWith([videoOne]));
+    const sent = vi.mocked(client.post).mock.calls.at(-1)!;
+    expect(sent[0]).toBe("/uploads/videos");
+    expect((sent[1] as FormData).get("isPublished")).toBe("true");
+    expect((sent[1] as FormData).getAll("videos")).toHaveLength(1);
+  });
+  it("standalone uploads default to private and respect configured size validation", async () => {
+    mockVideos();
+    vi.mocked(client.post).mockResolvedValueOnce({
+      data: envelope([videoMedia]),
+    });
+    renderWidget(<VideoEditor standalone value={[]} onChange={() => {}} />);
+    expect(
+      screen.getByRole("checkbox", {
+        name: "Publish uploaded videos for storefront use",
+      }),
+    ).not.toBeChecked();
+    fireEvent.change(screen.getByLabelText("Upload MP4 videos"), {
+      target: {
+        files: [new File(["fixture"], "lookbook.mp4", { type: "video/mp4" })],
+      },
+    });
+    await waitFor(() => expect(client.post).toHaveBeenCalled());
+    const body = vi.mocked(client.post).mock.calls.at(-1)![1] as FormData;
+    expect(body.get("isPublished")).toBe("false");
+  });
+  it("rejects wrong MIME or extension before submitting an upload", async () => {
+    renderWidget(
+      <ToastProvider>
+        <VideoEditor value={[]} onChange={() => {}} />
+      </ToastProvider>,
+    );
+    fireEvent.change(screen.getByLabelText("Upload MP4 videos"), {
+      target: {
+        files: [
+          new File(["exe"], "unsafe.mp4", { type: "application/octet-stream" }),
+        ],
+      },
+    });
+    expect(
+      await screen.findByText("Choose up to 4 MP4 videos with type video/mp4"),
+    ).toBeInTheDocument();
+    expect(client.post).not.toHaveBeenCalled();
+  });
+  it("loads saved product videos and submits their ordered values", async () => {
+    const previous = vi.mocked(api).getMockImplementation()!;
+    vi.mocked(api).mockImplementation(
+      async (path, method = "GET", body, signal) =>
+        path === "/products/" + product._id && method === "GET"
+          ? (envelope({ ...product, videos: [videoOne, videoTwo] }) as never)
+          : previous(path, method, body, signal),
+    );
+    mount("/products/" + product._id);
+    await screen.findByRole("heading", { name: "Product Videos" });
+    await userEvent.click(
+      screen.getByRole("button", { name: "Move video 2 earlier" }),
+    );
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Save product" })[0],
+    );
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        "/products/" + product._id,
+        "PATCH",
+        expect.objectContaining({ videos: [videoTwo, videoOne] }),
+      ),
+    );
+  });
+  it("media library filters videos and opens HTML5 preview", async () => {
+    mockVideos();
+    mount("/media");
+    await screen.findByText("lookbook.mp4");
+    await userEvent.selectOptions(screen.getByLabelText("Media type"), "video");
+    await waitFor(() =>
+      expect(api).toHaveBeenCalledWith(
+        expect.stringContaining("type=video"),
+        "GET",
+        undefined,
+        expect.any(AbortSignal),
+      ),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(
+      await screen.findByRole("dialog", { name: "lookbook.mp4" }),
+    ).toContainHTML("<video");
+  });
+  it("legacy drafts default to an empty videos list", () => {
+    expect(newDraft().videos).toEqual([]);
+    expect(toDraft(product).videos).toEqual([]);
+  });
+});
+
+it("video size is checked against server configuration before multipart submission", async () => {
+  const previous = vi.mocked(api).getMockImplementation()!;
+  vi.mocked(api).mockImplementation(
+    async (path, method = "GET", body, signal) =>
+      path === "/uploads/config"
+        ? (envelope({ maxVideoSizeMB: 1 }) as never)
+        : previous(path, method, body, signal),
+  );
+  renderWidget(
+    <ToastProvider>
+      <VideoEditor value={[]} onChange={() => {}} />
+    </ToastProvider>,
+  );
+  const file = new File(["small"], "large.mp4", { type: "video/mp4" });
+  Object.defineProperty(file, "size", { value: 1024 * 1024 + 1 });
+  fireEvent.change(screen.getByLabelText("Upload MP4 videos"), {
+    target: { files: [file] },
+  });
+  expect(
+    await screen.findByText("Each video must be no larger than 1 MB"),
+  ).toBeInTheDocument();
+  expect(client.post).not.toHaveBeenCalled();
 });

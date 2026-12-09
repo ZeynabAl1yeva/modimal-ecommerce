@@ -1,3 +1,4 @@
+import { videoUrlsSchema } from "./videoFields.js";
 import { z } from "zod";
 import { isMoneyValue } from "./pricing.js";
 import { ApiError } from "./apiResponse.js";
@@ -20,6 +21,7 @@ const image = z
   .or(z.literal(""));
 const item = z
   .object({
+    videos: videoUrlsSchema,
     name: text.max(120),
     slug,
     image: image.optional().default(""),
@@ -28,6 +30,7 @@ const item = z
   .strict();
 export const taxonomySchema = z
   .object({
+    videos: videoUrlsSchema,
     name: text.max(120),
     slug,
     description: text,
@@ -87,6 +90,7 @@ export const productSchema = z
       .string()
       .regex(/^MOD-\d{3,}$/)
       .optional(),
+    videos: videoUrlsSchema,
     name: text.max(223),
     subtitle: z.string().max(200).optional(),
     slug,

@@ -1,6 +1,6 @@
 # Modimal — tələbələr üçün API təlimatı
 
-Bu sənəd mövcud backend ilə JavaScript və React frontend hazırlamaq üçündür. Backend kodunu dəyişmək tələb olunmur. Yoxlama tarixi: **3 dekabr 2026**. Nümunə ID-lər, istifadəçilər və qiymətlər izah üçündür; real verilənlər bazanızda fərqli ola bilər. Real ID və slug-ları siyahı Response-larından götürün. Qısaldılmış Response-larda yalnız izah olunan mövcud sahələr göstərilir; tam cavab əlavə sahələr də daşıya bilər. JSON nümunələrindəki mətnlər backend-in qaytardığı dildə saxlanılıb.
+Bu sənəd mövcud backend ilə JavaScript və React frontend hazırlamaq üçündür. Backend kodunu dəyişmək tələb olunmur. Yoxlama tarixi: **7 dekabr 2026**. Nümunə ID-lər, istifadəçilər və qiymətlər izah üçündür; real verilənlər bazanızda fərqli ola bilər. Real ID və slug-ları siyahı Response-larından götürün. Qısaldılmış Response-larda yalnız izah olunan mövcud sahələr göstərilir; tam cavab əlavə sahələr də daşıya bilər. JSON nümunələrindəki mətnlər backend-in qaytardığı dildə saxlanılıb.
 
 ### Mündəricat
 
@@ -21,6 +21,7 @@ Bu sənəd mövcud backend ilə JavaScript və React frontend hazırlamaq üçü
 15. [Pagination](#pagination)
 16. [Product Discount System](#discounts)
 17. [Product Images](#images)
+    - [Video fayllarının backend-dən əldə edilməsi](#videos)
 18. [Authentication API](#authentication)
 19. [Protected API sorğuları](#protected)
 20. [Payment API](#payment)
@@ -187,7 +188,7 @@ Axios-da `response.data` bütün JSON cavabdır, məhsul siyahısı isə `respon
 
 ## 5. Bütün API endpoint-lərinin siyahısı
 
-**15 müştəri/public biznes endpoint-i + 4 köməkçi ünvan = 19 sənədləşdirilmiş ünvan.** Modiweek üçün ayrıca route yoxdur; mövcud collection və product endpoint-ləri istifadə edilir. `/api/docs/` HTML, şəkil ünvanı isə fayl qaytarır; digər cədvəl ünvanları JSON verir.
+**15 müştəri/public biznes endpoint-i + 6 köməkçi əməliyyat = 21 sənədləşdirilmiş Method/Endpoint cütü.** Modiweek üçün ayrıca route yoxdur; mövcud collection və product endpoint-ləri istifadə edilir. `/api/docs/` HTML, şəkil və video ünvanları isə fayl qaytarır; qalan biznes endpoint-ləri JSON verir.
 
 | HTTP Method | Endpoint                       | Təyinatı                              | Authentication |
 | ----------- | ------------------------------ | ------------------------------------- | -------------- |
@@ -209,6 +210,8 @@ Axios-da `response.data` bütün JSON cavabdır, məhsul siyahısı isə `respon
 | GET         | `/api/health`                  | Prosesin işləməsi                     | Xeyr           |
 | GET         | `/api/ready`                   | Baza hazırlığı                        | Xeyr           |
 | GET         | `/images/:filename`            | Statik şəkil                          | Xeyr           |
+| GET         | `/videos/:filename`            | Yayımlanmış MP4; Range və 206 dəstəyi | Xeyr           |
+| HEAD        | `/videos/:filename`            | Video header-ləri, body olmadan       | Xeyr           |
 | GET         | `/api/docs/`                   | Swagger interfeysi                    | Xeyr           |
 
 GET sorğularında Request Body göndərilmir. JSON göndərilən POST sorğularında `Content-Type: application/json` lazımdır; Axios adi object göndəriləndə bunu özü qurur. Public sorğularda token tələb olunmur. Bütün nümunələrdəki ümumi 403 CORS və 503 baza xətaları [Error Handling](#errors) bölməsində izah olunur.
@@ -261,7 +264,8 @@ console.log(result);
       "discountedPrice": 128,
       "finalPrice": 128,
       "discountAmount": 32,
-      "inStock": true
+      "inStock": true,
+      "videos": []
     }
   ],
   "pagination": {
@@ -358,7 +362,8 @@ console.log(result);
         "discountPercentage": 20,
         "discountedPrice": 128,
         "finalPrice": 128,
-        "discountAmount": 32
+        "discountAmount": 32,
+        "videos": []
       },
       {
         "name": "Copper",
@@ -374,7 +379,8 @@ console.log(result);
         "discountPercentage": 0,
         "discountedPrice": null,
         "finalPrice": 90,
-        "discountAmount": 0
+        "discountAmount": 0,
+        "videos": []
       }
     ],
     "defaultColor": "navy",
@@ -418,9 +424,11 @@ console.log(result);
         "inStock": true,
         "availableQuantity": 8,
         "createdAt": "2026-12-01T09:00:00.000Z",
-        "updatedAt": "2026-12-01T09:00:00.000Z"
+        "updatedAt": "2026-12-01T09:00:00.000Z",
+        "videos": []
       }
-    ]
+    ],
+    "videos": []
   }
 }
 ```
@@ -484,7 +492,8 @@ console.log(result);
         "discountPercentage": 20,
         "discountedPrice": 128,
         "finalPrice": 128,
-        "discountAmount": 32
+        "discountAmount": 32,
+        "videos": []
       },
       {
         "name": "Copper",
@@ -500,7 +509,8 @@ console.log(result);
         "discountPercentage": 0,
         "discountedPrice": null,
         "finalPrice": 90,
-        "discountAmount": 0
+        "discountAmount": 0,
+        "videos": []
       }
     ],
     "bundles": [
@@ -526,9 +536,11 @@ console.log(result);
         "inStock": true,
         "availableQuantity": 8,
         "createdAt": "2026-12-01T09:00:00.000Z",
-        "updatedAt": "2026-12-01T09:00:00.000Z"
+        "updatedAt": "2026-12-01T09:00:00.000Z",
+        "videos": []
       }
-    ]
+    ],
+    "videos": []
   }
 }
 ```
@@ -541,29 +553,30 @@ console.log(result);
 
 ### Product sahələri
 
-| Property                                                       | Data Type                           | İzahı                                           | Frontend-də istifadəsi                  |
-| -------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------- | --------------------------------------- |
-| `_id`                                                          | string                              | Əsas MongoDB identifikatoru                     | Link, key, checkout productId           |
-| `id`                                                           | string, bəzən yoxdur                | Qorunan köhnə MOD alias-ı                       | Yeni kod üçün əsas deyil                |
-| `name`, `subtitle`, `description`                              | string; subtitle ixtiyari           | Ad, qısa altbaşlıq, təsvir                      | Başlıq və mətn                          |
-| `slug`                                                         | string                              | Məhsulun URL adı                                | SEO keçidi                              |
-| `price`, `currency`                                            | number, string                      | İlkin qiymət, USD                               | Endirimsiz qiymət                       |
-| `discountEnabled`, `discountPercentage`                        | boolean, number                     | Endirim konfiqurasiyası                         | Badge və status                         |
-| `discountedPrice`, `finalPrice`, `discountAmount`              | number/null, number, number         | Serverin hesabladığı qiymətlər                  | Qiymət bloku                            |
-| `category`, `collections`                                      | string, string[]                    | Mövcud taxonomy slug-ları                       | Naviqasiya və filter                    |
-| `images`, `productImages`                                      | string[]                            | Əsas qalereya; ikinci sahə uyğunluq alias-ıdır  | img və qalereya                         |
-| `colors`, `colorOptions`                                       | string[], object[]                  | Əsas rəng adı, name/hex                         | Swatch                                  |
-| `colorVariants`, `defaultColor`                                | object[], string                    | Rəng keçidləri və əsas rəng slug-ı              | Başqa rəngin detail-inə keçid           |
-| `productGroupId`, `groupSlug`, `baseProductName`, `colorCount` | ixtiyari string/number              | Müstəqil rəngləri əlaqələndirən metadata        | Oxşar rənglərin təqdimatı               |
-| `sizes`, `inStock`, `stockQuantity`                            | string[], boolean, number           | Təklif olunan ölçülər və ümumi stok             | Ölçü və mövcudluq                       |
-| `careInstructions`, `fitting`, `shippingAndReturns`            | string                              | Qulluq, oturuş, çatdırılma mətnləri             | Accordion bölmələri                     |
-| `productDetails`                                               | string[]                            | Mövcud detail sətirləri                         | Siyahı                                  |
-| `productDetailsDescription`                                    | ixtiyari string                     | Məhsula məxsus ayrıca uzun mətn                 | Product Detail accordion                |
-| `modiweekDays`                                                 | string[]                            | Modiweek gün slug-ları                          | Gün filter-i                            |
-| `isNew`, `isBestSeller`                                        | boolean                             | Ticarət etiketləri                              | Badge; query parametri kimi göndərməyin |
-| `bundles`                                                      | object[], yalnız detail             | Aktiv bundle xülasələri                         | Əlaqəli bundle kartları                 |
-| `createdAt`, `updatedAt`                                       | tarix string-i                      | Saxlanmış tarixlər                              | Tarix göstərilməsi                      |
-| `material`                                                     | yalnız bəzi legacy qeydlərdə string | Köhnə saxlanmış məlumat; yeni yazı sahəsi deyil | Olmasına məcburi arxalanmayın           |
+| Property                                                       | Data Type                           | İzahı                                                         | Frontend-də istifadəsi                  |
+| -------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------- | --------------------------------------- |
+| `_id`                                                          | string                              | Əsas MongoDB identifikatoru                                   | Link, key, checkout productId           |
+| `id`                                                           | string, bəzən yoxdur                | Qorunan köhnə MOD alias-ı                                     | Yeni kod üçün əsas deyil                |
+| `name`, `subtitle`, `description`                              | string; subtitle ixtiyari           | Ad, qısa altbaşlıq, təsvir                                    | Başlıq və mətn                          |
+| `slug`                                                         | string                              | Məhsulun URL adı                                              | SEO keçidi                              |
+| `price`, `currency`                                            | number, string                      | İlkin qiymət, USD                                             | Endirimsiz qiymət                       |
+| `discountEnabled`, `discountPercentage`                        | boolean, number                     | Endirim konfiqurasiyası                                       | Badge və status                         |
+| `discountedPrice`, `finalPrice`, `discountAmount`              | number/null, number, number         | Serverin hesabladığı qiymətlər                                | Qiymət bloku                            |
+| `category`, `collections`                                      | string, string[]                    | Mövcud taxonomy slug-ları                                     | Naviqasiya və filter                    |
+| `videos`                                                       | string[]                            | Ayrı, sıralanmış, yayımlanmış MP4 URL-ləri; video yoxdursa [] | HTML5 video player                      |
+| `images`, `productImages`                                      | string[]                            | Əsas qalereya; ikinci sahə uyğunluq alias-ıdır                | img və qalereya                         |
+| `colors`, `colorOptions`                                       | string[], object[]                  | Əsas rəng adı, name/hex                                       | Swatch                                  |
+| `colorVariants`, `defaultColor`                                | object[], string                    | Rəng keçidləri və əsas rəng slug-ı                            | Başqa rəngin detail-inə keçid           |
+| `productGroupId`, `groupSlug`, `baseProductName`, `colorCount` | ixtiyari string/number              | Müstəqil rəngləri əlaqələndirən metadata                      | Oxşar rənglərin təqdimatı               |
+| `sizes`, `inStock`, `stockQuantity`                            | string[], boolean, number           | Təklif olunan ölçülər və ümumi stok                           | Ölçü və mövcudluq                       |
+| `careInstructions`, `fitting`, `shippingAndReturns`            | string                              | Qulluq, oturuş, çatdırılma mətnləri                           | Accordion bölmələri                     |
+| `productDetails`                                               | string[]                            | Mövcud detail sətirləri                                       | Siyahı                                  |
+| `productDetailsDescription`                                    | ixtiyari string                     | Məhsula məxsus ayrıca uzun mətn                               | Product Detail accordion                |
+| `modiweekDays`                                                 | string[]                            | Modiweek gün slug-ları                                        | Gün filter-i                            |
+| `isNew`, `isBestSeller`                                        | boolean                             | Ticarət etiketləri                                            | Badge; query parametri kimi göndərməyin |
+| `bundles`                                                      | object[], yalnız detail             | Aktiv bundle xülasələri                                       | Əlaqəli bundle kartları                 |
+| `createdAt`, `updatedAt`                                       | tarix string-i                      | Saxlanmış tarixlər                                            | Tarix göstərilməsi                      |
+| `material`                                                     | yalnız bəzi legacy qeydlərdə string | Köhnə saxlanmış məlumat; yeni yazı sahəsi deyil               | Olmasına məcburi arxalanmayın           |
 
 Hər rəng ayrıca Product-dur: öz `_id`, slug, qiymət və stoku var. `colorVariants` daxilində `productId`, `productSlug`, `productName`, `name`, `slug`, `hex`, `images` və həmin məhsulun qiymət sahələri ola bilər. Müstəqil rəngdə `productId` ilə yeni detail sorğusu edin. Legacy qalereyada `productId` yoxdursa həmin `images` ilə lokal qalereya dəyişmək olar. Məhsulları qrup üzrə bir kart kimi saymaq backend Pagination nəticəsini dəyişər.
 
@@ -607,7 +620,8 @@ console.log(result);
       "name": "Pants",
       "slug": "pants",
       "description": "Women's pants and trousers.",
-      "image": "/images/pants.png"
+      "image": "/images/pants.png",
+      "videos": []
     }
   ]
 }
@@ -659,7 +673,8 @@ console.log(result);
       "name": "Pants",
       "slug": "pants",
       "description": "Women's pants and trousers.",
-      "image": "/images/pants.png"
+      "image": "/images/pants.png",
+      "videos": []
     },
     "products": [
       {
@@ -667,7 +682,8 @@ console.log(result);
         "name": "Wide Leg Pants - Navy",
         "slug": "wide-leg-pants-navy",
         "images": ["/images/linen-wrap-top-front.svg"],
-        "finalPrice": 128
+        "finalPrice": 128,
+        "videos": []
       }
     ]
   },
@@ -730,7 +746,8 @@ console.log(result);
       "description": "Discover our latest arrivals.",
       "image": "/images/new-in.png",
       "headerImage": "/images/header-new-in.png",
-      "items": []
+      "items": [],
+      "videos": []
     }
   ]
 }
@@ -782,14 +799,16 @@ console.log(result);
       "description": "Discover our latest arrivals.",
       "image": "/images/new-in.png",
       "headerImage": "/images/header-new-in.png",
-      "items": []
+      "items": [],
+      "videos": []
     },
     "products": [
       {
         "_id": "507f1f77bcf86cd799439011",
         "name": "Wide Leg Pants - Navy",
         "images": ["/images/linen-wrap-top-front.svg"],
-        "finalPrice": 128
+        "finalPrice": 128,
+        "videos": []
       }
     ]
   },
@@ -855,7 +874,8 @@ Qısaldılmış Response quruluşu:
           "image": "/images/monday.png",
           "headerImage": "/images/header-monday.png"
         }
-      ]
+      ],
+      "videos": []
     },
     "products": []
   },
@@ -933,7 +953,8 @@ console.log(result);
       "inStock": true,
       "availableQuantity": 8,
       "createdAt": "2026-12-01T09:00:00.000Z",
-      "updatedAt": "2026-12-01T09:00:00.000Z"
+      "updatedAt": "2026-12-01T09:00:00.000Z",
+      "videos": []
     }
   ],
   "pagination": {
@@ -1033,7 +1054,8 @@ console.log(result);
           "discountPercentage": 20,
           "discountedPrice": 128,
           "finalPrice": 128,
-          "discountAmount": 32
+          "discountAmount": 32,
+          "videos": []
         }
       },
       {
@@ -1062,10 +1084,12 @@ console.log(result);
           "discountPercentage": 0,
           "discountedPrice": null,
           "finalPrice": 90,
-          "discountAmount": 0
+          "discountAmount": 0,
+          "videos": []
         }
       }
-    ]
+    ],
+    "videos": []
   }
 }
 ```
@@ -1144,7 +1168,8 @@ console.log(result);
           "discountPercentage": 20,
           "discountedPrice": 128,
           "finalPrice": 128,
-          "discountAmount": 32
+          "discountAmount": 32,
+          "videos": []
         }
       },
       {
@@ -1173,10 +1198,12 @@ console.log(result);
           "discountPercentage": 0,
           "discountedPrice": null,
           "finalPrice": 90,
-          "discountAmount": 0
+          "discountAmount": 0,
+          "videos": []
         }
       }
-    ]
+    ],
+    "videos": []
   }
 }
 ```
@@ -1625,6 +1652,135 @@ const imageBlob = await response.blob();
 **Response nümunəsi:** JSON deyil, 200 və uyğun `Content-Type` ilə fayl baytlarıdır. SVG nümunəsində `image/svg+xml`, PNG-də `image/png` gözlənilir.
 
 **Response izahı:** Axios-da blob `response.data`, Fetch-də `response.blob()` nəticəsidir; brauzer `img` vasitəsilə bunu özü göstərir. **Frontend-də istifadə sahəsi:** bütün kart və qalereyalar. **Mümkün xətalar:** fayl yoxdursa 404; səhv URL frontend-in öz 404 səhifəsini də qaytara bilər. SafeImage fallback-ı sonsuz onError dövrü yaratmır.
+
+<a id="videos"></a>
+
+### Video fayllarının backend-dən əldə edilməsi
+
+Backend MP4 videolarını ayrıca `videos` array-ində qaytarır. `images` və `productImages` şəkillər üçündür və video ilə əvəz olunmur. Məhsulun videosu yoxdursa `videos: []` gəlir. Siyahı, Product Details, əlaqəli rəng məhsulları və bundle daxilindəki məhsul xülasələri bu məlumatı təqdim edir. Hər rəng öz müstəqil videosuna malik ola bilər; başqa rəngin ID-sinə keçəndə onun videosunu istifadə edin.
+
+Product Details Response nümunəsi — qısaldılmış:
+
+```json
+{
+  "success": true,
+  "data": {
+    "_id": "507f1f77bcf86cd799439011",
+    "name": "Wide Leg Pants - Navy",
+    "price": 160,
+    "finalPrice": 128,
+    "images": ["/images/linen-wrap-top-front.svg"],
+    "videos": ["/videos/upload-demo-00000000-0000-0000-0000-000000000001.mp4"]
+  }
+}
+```
+
+URL nümunəsi: `http://localhost:5000/videos/upload-demo-00000000-0000-0000-0000-000000000001.mp4`. Bu, formatı göstərən nümunədir; real fayl yolunu Product Response-dan və ya adminin yayımladığı Media Library qeydindən götürün. `/api/videos` ünvanı yoxdur. Private video public URL-dən açılmır; onun admin preview ünvanını tələbə frontend-inə yerləşdirməyin.
+
+#### Ünvanı hazırlamaq
+
+Mövcud `VITE_IMAGE_URL=http://localhost:5000` konfiqurasiyası video üçün də server origin-i kimi istifadə oluna bilər. İstəsəniz geriyə uyğun `VITE_MEDIA_URL=http://localhost:5000` üstünlük təşkil edən ayrıca dəyişən əlavə edin. Buraya backend secret-i yazılmır. Vite `.env` dəyişəndə dev server-i yenidən başladın.
+
+`videoUrl.js`:
+
+```javascript
+export function videoUrl(path) {
+  if (typeof path !== "string" || !path) return null;
+  try {
+    const origin = new URL(
+      import.meta.env.VITE_MEDIA_URL ||
+        import.meta.env.VITE_IMAGE_URL ||
+        "http://localhost:5000",
+    );
+    const url = new URL(path, origin);
+    if (
+      url.origin !== origin.origin ||
+      !/^\/videos\/upload-[a-z0-9-]+\.mp4$/.test(url.pathname)
+    )
+      return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+```
+
+#### Məhsul videolarını dinamik göstərmək
+
+```jsx
+import { useState } from "react";
+import { videoUrl } from "./videoUrl";
+
+function VideoPlayer({ path }) {
+  const [failed, setFailed] = useState(false);
+  const src = videoUrl(path);
+  if (!src || failed) return <p>Video hazırda əlçatan deyil.</p>;
+  return (
+    <video
+      src={src}
+      controls
+      playsInline
+      preload="metadata"
+      onError={() => setFailed(true)}
+    >
+      Brauzeriniz video elementini dəstəkləmir.
+    </video>
+  );
+}
+export function ProductVideos({ product }) {
+  const videos = product.videos || [];
+  if (!videos.length) return null;
+  return (
+    <section>
+      <h2>Məhsul videoları</h2>
+      {videos.map((path) => (
+        <VideoPlayer key={path} path={path} />
+      ))}
+    </section>
+  );
+}
+```
+
+Product Details komponentində məhsul yüklənəndən sonra `<ProductVideos product={product} />` istifadə edin. Məsələn `api.get("/products/" + productId)` Response-unda array `response.data.data.videos`-dur. Collection, Category, Bundle və nested Modiweek item-larında da ayrıca `videos` array-i təyin oluna bilər; şəkil sahələri əvvəlki kimi qalır.
+
+#### Home Page hero videosu
+
+Media Library-dən yayımlanmış standalone videonun public URL-ni köçürüb frontend konfiqurasiyasına/prop-a verin. Public media siyahısı və ayrıca homepage CMS endpoint-i yoxdur; tələbə tətbiqi admin API-yə daxil olmamalıdır.
+
+```jsx
+import { videoUrl } from "./videoUrl";
+
+export function HeroVideo({ path }) {
+  const src = videoUrl(path);
+  if (!src) return <p>Yeni kolleksiyamızı kəşf edin.</p>;
+  return (
+    <video
+      src={src}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="metadata"
+      aria-label="Yeni kolleksiyanın təqdimatı"
+    />
+  );
+}
+```
+
+| Video atributu       | Sadə izahı                                                       |
+| -------------------- | ---------------------------------------------------------------- |
+| `controls`           | Play, pause, səs və seek düymələrini göstərir                    |
+| `autoPlay`           | Avtomatik başlamağı istəyir; brauzer icazəsi yenə tətbiq olunur  |
+| `muted`              | Səsi söndürür; autoplay üçün adətən lazımdır                     |
+| `loop`               | Bitəndən sonra təkrar oynadır                                    |
+| `playsInline`        | Mobil cihazlarda səhifə içində oynatmağı istəyir                 |
+| `preload="metadata"` | Brauzerə əvvəlcə əsas media metadata-sını yükləməyi tövsiyə edir |
+
+Adi göstəriliş üçün video faylını Axios ilə blob kimi bütöv endirməyin. Brauzer `src` vasitəsilə özü sorğu göndərir. Backend `Content-Type: video/mp4`, HEAD və single-byte Range sorğularını dəstəkləyir; seek üçün HTTP **206**, yanlış/uyğunsuz range üçün **416**, private və ya olmayan fayl üçün **404** olur. Nümunə diaqnostika: `Range: bytes=0-1023`. Bu header-i adi video göstərmək üçün özünüz qurmağa ehtiyac yoxdur.
+
+Dəstəklənən upload forması H.264 video və ixtiyari AAC-LC səsidir. Digər MP4 codec-ləri, məsələn HEVC və ya qeyri-AAC səs qəbul olunmur; MP4 uzantısı təkbaşına codec zəmanəti deyil. Brauzer dəstəyi profil/cihazdan asılıdır. H.264 və AAC-LC ilə ixrac edilmiş MP4 istifadə edin. Server transcoding və FFmpeg işlətmir.
+
+Upload yalnız admin üçündür: Media Library → MP4 → Publish. Standalone upload standartda private-dir. Maksimum standart ölçü **50 MB/fayl**, bir sorğuda maksimum 4 video; backend məsulu `MAX_VIDEO_SIZE_MB` ilə limiti dəyişə bilər. Məhsuldan video çıxarmaq faylı silmir. İstinad olunan videonu Media Library-dən silmək və ya unpublish etmək bloklanır. Tələbə yalnız yayımlanmış URL-ni istifadə edir.
 
 <a id="authentication"></a>
 
@@ -3136,6 +3292,8 @@ Ayrı customer logout, token refresh, müştəri parol bərpası, server səbət
 | Prosesin işləməsi                     | GET         | `/api/health`                  | `api.get("/health")`                                                   |
 | Baza hazırlığı                        | GET         | `/api/ready`                   | `api.get("/ready")`                                                    |
 | Statik şəkil                          | GET         | `/images/:filename`            | `axios.get(imageUrl(path), { responseType: "blob" })`                  |
+| Yayımlanmış MP4-ü oynatmaq            | GET         | `/videos/:filename`            | `video` elementinin src ünvanı; Axios lazım deyil                      |
+| Video header-lərini yoxlamaq          | HEAD        | `/videos/:filename`            | `axios.head(videoUrl)`                                                 |
 | Swagger interfeysi                    | GET         | `/api/docs/`                   | `api.get("/docs/", { responseType: "text" })`                          |
 
 **Əlavə Modiweek qısa yolu:** `api.get("/collections/modiweek", { params: { day: "monday" } })`. Bu, yeni endpoint deyil, Collections endpoint-inin filterli istifadəsidir.

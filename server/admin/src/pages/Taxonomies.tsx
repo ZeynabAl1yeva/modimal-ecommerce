@@ -1,3 +1,4 @@
+import { VideoEditor } from "../components/VideoEditor";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm, useFieldArray } from "react-hook-form";
@@ -29,6 +30,7 @@ import {
 } from "../components/UI";
 import { ImageEditor } from "../components/ImageEditor";
 const schema = z.object({
+  videos: z.array(z.string()).max(20),
   name: z.string().trim().min(1, "Enter a name").max(120),
   slug: z
     .string()
@@ -42,6 +44,7 @@ const schema = z.object({
   items: z
     .array(
       z.object({
+        videos: z.array(z.string()).max(20),
         name: z.string().trim().min(1, "Enter a day name"),
         slug: z
           .string()
@@ -248,12 +251,16 @@ function TaxonomyForm({
   } = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: {
+      videos: old?.videos || [],
       name: old?.name || "",
       slug: old?.slug || "",
       description: old?.description || "",
       image: old?.image || "",
       headerImage: old?.headerImage || "",
-      items: old?.items || [],
+      items: (old?.items || []).map((item) => ({
+        ...item,
+        videos: item.videos || [],
+      })),
     },
   });
   const items = useFieldArray({ control, name: "items" });
@@ -271,6 +278,7 @@ function TaxonomyForm({
           const payload = collection
             ? data
             : {
+                videos: data.videos,
                 name: data.name,
                 slug: data.slug,
                 description: data.description,
@@ -389,6 +397,13 @@ function TaxonomyForm({
                     <input {...register(`items.${i}.slug`)} />
                   </Field>
                 </div>
+                <VideoEditor
+                  value={values.items[i]?.videos || []}
+                  onChange={(v) =>
+                    setValue(`items.${i}.videos`, v, { shouldDirty: true })
+                  }
+                  hint={values.items[i]?.slug || "day"}
+                />
                 <div className="form-grid">
                   <div className="field">
                     <span>Day image</span>
@@ -421,7 +436,13 @@ function TaxonomyForm({
               type="button"
               className="btn secondary"
               onClick={() =>
-                items.append({ name: "", slug: "", image: "", headerImage: "" })
+                items.append({
+                  name: "",
+                  slug: "",
+                  image: "",
+                  headerImage: "",
+                  videos: [],
+                })
               }
             >
               <Plus size={16} />
@@ -429,6 +450,14 @@ function TaxonomyForm({
             </button>
           </>
         )}
+        <section className="form-section">
+          <h3>Videos</h3>
+          <VideoEditor
+            value={values.videos}
+            onChange={(v) => setValue("videos", v, { shouldDirty: true })}
+            hint={values.slug || "taxonomy"}
+          />
+        </section>
         {error && (
           <p className="field-error" role="alert">
             {error}

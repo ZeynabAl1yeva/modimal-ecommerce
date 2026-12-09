@@ -11,6 +11,10 @@ export const slugify = (v: string) =>
 const required = z.string().trim().min(1, "This field is required");
 export const editorSchema = z
   .object({
+    videos: z
+      .array(z.string().regex(/^\/videos\/upload-[a-z0-9-]+\.mp4$/))
+      .max(20)
+      .refine((v) => new Set(v).size === v.length, "Remove duplicate videos"),
     name: required.max(223),
     subtitle: z.string().max(200).optional(),
     slug: required.regex(
@@ -126,6 +130,7 @@ export const editorSchema = z
   });
 export type Draft = z.infer<typeof editorSchema>;
 export const newDraft = (): Draft => ({
+  videos: [],
   name: "",
   subtitle: "",
   slug: "",
@@ -157,6 +162,7 @@ export function editorVariants(p: Product) {
         p.colorVariants[0],
     ].map(
       ({
+        videos,
         productName,
         price,
         currency,
@@ -191,6 +197,7 @@ export const toDraft = (p: Product): Draft =>
         .filter((k) => k in p)
         .map((k) => [k, p[k as keyof Product]]),
     ),
+    videos: p.videos || [],
     subtitle: p.subtitle ?? "",
     discountEnabled: p.discountEnabled ?? false,
     discountPercentage: p.discountPercentage ?? 0,

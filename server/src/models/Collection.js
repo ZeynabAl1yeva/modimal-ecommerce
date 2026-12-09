@@ -1,6 +1,8 @@
+import { videoArrayField } from "../utils/videoFields.js";
 import mongoose from "mongoose";
 const schema = new mongoose.Schema(
   {
+    videos: videoArrayField(),
     name: { type: String, required: true, trim: true },
     slug: {
       type: String,
@@ -18,6 +20,7 @@ const schema = new mongoose.Schema(
           _id: false,
           name: { type: String, required: true },
           slug: { type: String, required: true },
+          videos: videoArrayField(),
           image: String,
           headerImage: String,
         },

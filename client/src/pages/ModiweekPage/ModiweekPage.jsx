@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { getImageUrl } from '../../utils/imageUrl';
 import { useStore } from '../../context/StoreContext';
 import SafeImage from '../../components/Common/SafeImage';
+import SafeVideo from '../../components/Common/SafeVideo';
 import './ModiweekPage.css';
 
 const DAYS_ORDER = [
@@ -107,11 +108,14 @@ const ModiweekPage = () => {
             p1?.images?.[0] ||
             FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length];
 
+          const heroVideo = p1?.videos?.[0] || null;
+
           const items = [p1, p2].filter(Boolean);
 
           mapped[day] = {
             day,
             heroImage,
+            heroVideo,
             items,
           };
         });
@@ -125,6 +129,7 @@ const ModiweekPage = () => {
           fallbackMap[day] = {
             day,
             heroImage: FALLBACK_IMAGES[idx % FALLBACK_IMAGES.length],
+            heroVideo: null,
             items: [],
           };
         });
@@ -159,6 +164,7 @@ const ModiweekPage = () => {
   const activeLook = dayLooks[selectedDay] || {
     day: selectedDay,
     heroImage: FALLBACK_IMAGES[0],
+    heroVideo: null,
     items: [],
   };
 
@@ -186,7 +192,19 @@ const ModiweekPage = () => {
         <>
           <section className="modiweek-featured-grid">
             <div className="modiweek-hero-card">
-              <SafeImage path={activeLook.heroImage} alt={selectedDay} />
+              {activeLook.heroVideo ? (
+                <SafeVideo
+                  path={activeLook.heroVideo}
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                  className="modiweek-hero-video"
+                  ariaLabel={`${selectedDay} look video`}
+                />
+              ) : (
+                <SafeImage path={activeLook.heroImage} alt={selectedDay} />
+              )}
             </div>
 
             <div className="modiweek-shop-look">

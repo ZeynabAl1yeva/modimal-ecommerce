@@ -13,6 +13,7 @@ export function ownColorVariant(product) {
     name: selected.name,
     slug: product.defaultColor || selected.slug,
     hex: selected.hex,
+    videos: product.videos || [],
     images: legacyGallery(product),
     productId: String(product._id),
     productName: product.name,
@@ -42,7 +43,7 @@ export async function serializeProducts(values) {
       archivedAt: mongoose.trusted({ $exists: false }),
     })
       .select(
-        "productGroupId name slug defaultColor images productImages colorOptions colors colorVariants price currency discountEnabled discountPercentage",
+        "productGroupId name slug defaultColor images productImages colorOptions colors colorVariants videos price currency discountEnabled discountPercentage",
       )
       .sort({ _id: 1 })
       .lean();
@@ -108,6 +109,7 @@ export function serializeProduct(value, related) {
       : legacyGallery(product);
   return {
     ...safeProduct,
+    videos: product.videos || [],
     ...calculatePricing(product),
     ...(product.productGroupId
       ? {
@@ -128,6 +130,7 @@ export function normalizeColorInput(body, existing, merged) {
       ? values.map((v) => {
           if (!v || typeof v !== "object" || Array.isArray(v)) return v;
           const {
+            videos,
             productName,
             price,
             currency,

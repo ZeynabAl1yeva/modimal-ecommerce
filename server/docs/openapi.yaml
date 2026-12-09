@@ -51,7 +51,13 @@ info:
     migration. Product price is the original price; finalPrice is the actual
     selling price. Discounts are derived, never persisted or accepted from
     clients as calculated prices. Missing discount fields default to disabled
-    without a migration."
+    without a migration. Product price is the original price; finalPrice is the
+    actual selling price. Discounts are derived, never persisted or accepted
+    from clients as calculated prices. Missing discount fields default to
+    disabled without a migration. Product price is the original price;
+    finalPrice is the actual selling price. Discounts are derived, never
+    persisted or accepted from clients as calculated prices. Missing discount
+    fields default to disabled without a migration."
 servers:
   - url: http://localhost:5000
 paths:
@@ -413,7 +419,7 @@ paths:
                         subtitle: A considered summer wardrobe
                         slug: summer-essentials
                         description: Existing pieces together
-                        images: &a33
+                        images: &a36
                           - /images/summer-bundle.webp
                         price: 220
                         currency: USD
@@ -1886,16 +1892,16 @@ paths:
                 total: 130
                 currency: USD
                 message: Demo payment completed successfully
-        "400": &a27
+        "400": &a30
           description: Validation error, duplicate membership, invalid price or
             publication needs two products and image
-        "401": &a28
+        "401": &a31
           description: Authentication required
-        "403": &a29
+        "403": &a32
           description: Admin/CSRF/origin check failed
-        "404": &a30
+        "404": &a33
           description: Record not found or inactive public bundle
-        "409": &a31
+        "409": &a34
           description:
             Duplicate slug, relationship conflict, insufficient stock or
             changed idempotency payload
@@ -1926,7 +1932,7 @@ paths:
               example:
                 success: false
                 message: Internal server error
-        "503": &a32
+        "503": &a35
           description: Database, index setup, or replica-set transaction support
             unavailable; no partial writes
       description: "Legacy items without type/idempotencyKey retain existing
@@ -2698,7 +2704,20 @@ paths:
                     Finite percentage. Must be greater than zero when enabled; 100% is
                     supported by the simulated checkout. Disabled configuration
                     never changes finalPrice.
-                bundleIds: &a44
+                videos: &a22
+                  type: array
+                  maxItems: 20
+                  uniqueItems: true
+                  default: &a28 []
+                  items: &a29
+                    type: string
+                    pattern: ^/videos/upload-[a-z0-9-]+\.mp4$
+                  description:
+                    Ordered optional published managed MP4 URLs. Empty for legacy
+                    products without videos. Images remain separate. Omit on
+                    PATCH to preserve; [] clears references without deleting
+                    files.
+                bundleIds: &a63
                   type: array
                   maxItems: 100
                   uniqueItems: true
@@ -2836,20 +2855,20 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - &a23
+        - &a24
           in: query
           name: search
           schema:
             type: string
             maxLength: 200
-        - &a24
+        - &a25
           in: query
           name: page
           schema:
             type: integer
             default: 1
             minimum: 1
-        - &a25
+        - &a26
           in: query
           name: limit
           schema:
@@ -2881,6 +2900,19 @@ paths:
                           type: string
                         image:
                           type: string
+                        videos:
+                          type: array
+                          maxItems: 20
+                          uniqueItems: true
+                          default: []
+                          items:
+                            type: string
+                            pattern: ^/videos/upload-[a-z0-9-]+\.mp4$
+                          description:
+                            Ordered optional published managed MP4 URLs. Empty for legacy
+                            products without videos. Images remain separate.
+                            Omit on PATCH to preserve; [] clears references
+                            without deleting files.
                         productsCount:
                           type: integer
                   pagination:
@@ -2918,6 +2950,7 @@ paths:
                   type: string
                 image:
                   type: string
+                videos: *a22
               additionalProperties: false
               required:
                 - name
@@ -2954,7 +2987,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - &a22
+        - &a23
           in: path
           name: id
           required: true
@@ -2976,6 +3009,7 @@ paths:
                   type: string
                 image:
                   type: string
+                videos: *a22
               additionalProperties: false
       responses:
         "200":
@@ -3006,7 +3040,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a22
+        - *a23
         - *a20
       responses:
         "200":
@@ -3037,9 +3071,9 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a23
         - *a24
         - *a25
+        - *a26
       responses:
         "200":
           description: Success
@@ -3070,6 +3104,19 @@ paths:
                           type: array
                           items:
                             $ref: "#/components/schemas/Day"
+                        videos:
+                          type: array
+                          maxItems: 20
+                          uniqueItems: true
+                          default: []
+                          items:
+                            type: string
+                            pattern: ^/videos/upload-[a-z0-9-]+\.mp4$
+                          description:
+                            Ordered optional published managed MP4 URLs. Empty for legacy
+                            products without videos. Images remain separate.
+                            Omit on PATCH to preserve; [] clears references
+                            without deleting files.
                         productsCount:
                           type: integer
                   pagination:
@@ -3113,6 +3160,7 @@ paths:
                   type: array
                   items:
                     $ref: "#/components/schemas/Day"
+                videos: *a22
               additionalProperties: false
               required:
                 - name
@@ -3149,7 +3197,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a22
+        - *a23
         - *a20
       requestBody:
         required: true
@@ -3173,6 +3221,7 @@ paths:
                   type: array
                   items:
                     $ref: "#/components/schemas/Day"
+                videos: *a22
               additionalProperties: false
       responses:
         "200":
@@ -3203,7 +3252,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a22
+        - *a23
         - *a20
       responses:
         "200":
@@ -3234,9 +3283,9 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a23
         - *a24
         - *a25
+        - *a26
       responses:
         "200":
           description: Success
@@ -3273,9 +3322,21 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a23
         - *a24
         - *a25
+        - *a26
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum:
+              - all
+              - image
+              - video
+            default: all
+          description:
+            Media type filter before pagination. Search matches original or
+            generated filename.
       responses:
         "200":
           description: Success
@@ -3373,7 +3434,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a22
+        - *a23
         - *a20
       responses:
         "200":
@@ -3396,6 +3457,74 @@ paths:
         "429": *a17
         "500": *a18
         "503": *a8
+      description: Delete unreferenced managed images or videos only. Archived
+        products and all existing entity video references are protected. Product
+        reference removal does not delete bytes. Video deletion uses a private
+        retryable deleting state if filesystem/database cleanup cannot complete.
+    patch:
+      security: &a46
+        - adminCookie: []
+      tags: &a47
+        - Admin Media
+      summary: Publish or unpublish an MP4 video
+      parameters:
+        - &a58
+          name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Safe generated media filename, not a MongoDB ObjectId
+        - &a48
+          name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - isPublished
+              properties:
+                isPublished:
+                  type: boolean
+            example:
+              isPublished: true
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: "#/components/schemas/Media"
+        "400": &a49
+          description:
+            Invalid extension/MIME, MP4 structure/sample data/codec, multipart
+            fields or publication input
+        "401": &a50
+          description: Administrator authentication required
+        "403": &a51
+          description: Admin role, origin or CSRF rejected
+        "404": &a52
+          description: Media not found, missing file or unpublished public video
+        "409": &a53
+          description:
+            Media referenced by product, bundle, category or collection
+            (including archived records)
+        "413": &a54
+          description: Configured maximum video size exceeded; default 50 MB
+        "503": &a55
+          description: Database unavailable
   /api/ready:
     get:
       summary:
@@ -3560,7 +3689,7 @@ paths:
         - in: path
           name: id
           required: true
-          schema: &a26
+          schema: &a27
             type: string
           description:
             MongoDB _id is primary. Existing MOD aliases remain compatible.
@@ -3570,7 +3699,7 @@ paths:
         - in: header
           name: X-CSRF-Token
           required: true
-          schema: *a26
+          schema: *a27
           description: Copy data.csrfToken from admin login or GET /api/admin/auth/me
       responses:
         "201":
@@ -3674,22 +3803,22 @@ paths:
                 - hex
                 - images
               properties:
-                name: &a46
+                name: &a65
                   type: string
                   minLength: 1
                   maxLength: 60
                   example: Dusty Blue
-                slug: &a47
+                slug: &a66
                   type: string
                   maxLength: 120
                   pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
                   description: Unique within this product
                   example: dusty-blue
-                hex: &a48
+                hex: &a67
                   type: string
                   pattern: ^#[0-9a-fA-F]{6}$
                   example: "#557799"
-                images: &a49
+                images: &a68
                   type: array
                   minItems: 1
                   maxItems: 20
@@ -3700,16 +3829,28 @@ paths:
                   description:
                     Existing local backend image URLs in display order. First image is
                     primary for this color.
-                productSlug: &a50
+                productSlug: &a69
                   type: string
                   maxLength: 120
                   description:
                     Optional unique product URL slug for this color. Generated from
                     base slug and color when omitted on creation.
-                creationKey: &a43
+                creationKey: &a62
                   type: string
                   format: uuid
                   description: Create-only idempotency key; reuse for retries of the same payload.
+                videos:
+                  type: array
+                  maxItems: 20
+                  uniqueItems: true
+                  default: *a28
+                  items: *a29
+                  description:
+                    Ordered optional published managed MP4 URLs. Empty for legacy
+                    products without videos. Images remain separate. Omit on
+                    PATCH to preserve; [] clears references without deleting
+                    files.
+                  readOnly: true
             example:
               name: Copper
               slug: copper
@@ -3724,13 +3865,13 @@ paths:
         - Bundles
       security: []
       parameters:
-        - &a34
+        - &a37
           name: search
           in: query
           schema:
             type: string
             maxLength: 200
-        - &a35
+        - &a38
           name: page
           in: query
           schema:
@@ -3738,7 +3879,7 @@ paths:
             minimum: 1
             maximum: 1000000
             default: 1
-        - &a36
+        - &a39
           name: limit
           in: query
           schema:
@@ -3746,7 +3887,7 @@ paths:
             minimum: 1
             maximum: 100
             default: 12
-        - &a37
+        - &a40
           name: inStock
           in: query
           schema:
@@ -3754,7 +3895,7 @@ paths:
           description:
             Applied before pagination; availability is derived from current
             member stock
-        - &a38
+        - &a41
           name: onSale
           in: query
           schema:
@@ -3767,7 +3908,7 @@ paths:
           description: Success
           content:
             application/json:
-              schema: &a39
+              schema: &a42
                 type: object
                 properties:
                   success:
@@ -3787,12 +3928,12 @@ paths:
                         type: integer
                       totalPages:
                         type: integer
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
   /api/bundles/{id}:
     get:
       summary: Get bundle and compact included products
@@ -3800,7 +3941,7 @@ paths:
         - Bundles
       security: []
       parameters:
-        - &a40
+        - &a43
           name: id
           in: path
           required: true
@@ -3825,7 +3966,7 @@ paths:
                   subtitle: A considered summer wardrobe
                   slug: summer-essentials
                   description: Existing pieces together
-                  images: *a33
+                  images: *a36
                   price: 220
                   currency: USD
                   discountEnabled: true
@@ -3862,12 +4003,12 @@ paths:
                         finalPrice: 80
                         images:
                           - /images/linen-pants.webp
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
   /api/admin/bundles:
     get:
       summary: List all bundles
@@ -3876,11 +4017,11 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a34
-        - *a35
-        - *a36
         - *a37
         - *a38
+        - *a39
+        - *a40
+        - *a41
         - name: isActive
           in: query
           schema:
@@ -3890,13 +4031,13 @@ paths:
           description: Success
           content:
             application/json:
-              schema: *a39
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+              schema: *a42
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
     post:
       summary: Create a bundle from existing products
       tags:
@@ -3904,7 +4045,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - &a41
+        - &a44
           name: X-CSRF-Token
           in: header
           required: true
@@ -3920,7 +4061,7 @@ paths:
               subtitle: A considered summer wardrobe
               slug: summer-essentials
               description: Existing pieces together
-              images: *a33
+              images: *a36
               products:
                 - productId: 507f1f77bcf86cd799439011
                   quantity: 1
@@ -3943,12 +4084,12 @@ paths:
                     type: boolean
                   data:
                     $ref: "#/components/schemas/Bundle"
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
   /api/admin/bundles/{id}:
     get:
       summary: Get bundle and compact included products
@@ -3957,7 +4098,7 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a40
+        - *a43
       responses:
         "200":
           description: Success
@@ -3977,7 +4118,7 @@ paths:
                   subtitle: A considered summer wardrobe
                   slug: summer-essentials
                   description: Existing pieces together
-                  images: *a33
+                  images: *a36
                   price: 220
                   currency: USD
                   discountEnabled: true
@@ -4014,12 +4155,12 @@ paths:
                         finalPrice: 80
                         images:
                           - /images/linen-pants.webp
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
     patch:
       summary: Update bundle or activate/deactivate it
       tags:
@@ -4027,8 +4168,8 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a40
-        - *a41
+        - *a43
+        - *a44
       requestBody:
         required: true
         content:
@@ -4050,12 +4191,12 @@ paths:
                     type: boolean
                   data:
                     $ref: "#/components/schemas/Bundle"
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
     delete:
       summary: Delete bundle; retain products and media
       tags:
@@ -4063,8 +4204,8 @@ paths:
       security:
         - adminCookie: []
       parameters:
-        - *a40
-        - *a41
+        - *a43
+        - *a44
       responses:
         "200":
           description: Success
@@ -4077,12 +4218,12 @@ paths:
                     type: boolean
                   data:
                     type: object
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
       description: Deletes only the Bundle document and its canonical memberships.
   /api/bundles/slug/{slug}:
     get:
@@ -4107,12 +4248,12 @@ paths:
                     type: boolean
                   data:
                     $ref: "#/components/schemas/Bundle"
-        "400": *a27
-        "401": *a28
-        "403": *a29
-        "404": *a30
-        "409": *a31
-        "503": *a32
+        "400": *a30
+        "401": *a31
+        "403": *a32
+        "404": *a33
+        "409": *a34
+        "503": *a35
   /api/products/filters:
     get:
       summary: Dynamic self-excluding product filter options
@@ -4350,10 +4491,10 @@ paths:
                 properties:
                   success:
                     type: boolean
-                  message: &a42
+                  message: &a45
                     type: string
-                  code: *a42
-                  requestId: *a42
+                  code: *a45
+                  requestId: *a45
               example:
                 success: false
                 message: minPrice must not exceed maxPrice
@@ -4363,6 +4504,226 @@ paths:
           description:
             Database unavailable or bounded query timed out; sanitized error
             response
+  /api/admin/uploads/videos:
+    post:
+      security: *a46
+      tags: *a47
+      summary: Upload MP4 video files to the existing media library
+      description:
+        Disk-staged uploads, bounded MP4Box parsing in an isolated worker,
+        sample/NAL-bound checks, metadata in MongoDB, persistent bytes outside
+        the static image tree. H.264 video and optional AAC-LC audio only; no
+        FFmpeg/transcoding. Up to 4 files. Default 50 MB each; MAX_VIDEO_SIZE_MB
+        configures 1–500 MB. Unpublished by default. Publication must be
+        explicit. Existing image upload remains POST /uploads with field images,
+        PNG/JPEG/WebP, 5 MB each.
+      parameters:
+        - *a48
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - videos
+              properties:
+                videos:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  items:
+                    type: string
+                    format: binary
+                hint:
+                  type: string
+                  maxLength: 120
+                isPublished:
+                  type: string
+                  enum:
+                    - "true"
+                    - "false"
+                  default: "false"
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Media"
+        "400": *a49
+        "401": *a50
+        "403": *a51
+        "404": *a52
+        "409": *a53
+        "413": *a54
+        "503": *a55
+  /api/admin/uploads/config:
+    get:
+      security: *a46
+      tags: *a47
+      summary: Read current media upload limits
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      maxVideoSizeMB:
+                        type: integer
+                        example: 50
+                      maxVideoFiles:
+                        type: integer
+                        example: 4
+                      maxImageSizeMB:
+                        type: integer
+                        example: 5
+                      supportedVideoMimeTypes:
+                        type: array
+                        items:
+                          type: string
+                      supportedCodecs:
+                        type: array
+                        items:
+                          type: string
+        "400": *a49
+        "401": *a50
+        "403": *a51
+        "404": *a52
+        "409": *a53
+        "413": *a54
+        "503": *a55
+  /videos/{filename}:
+    get:
+      summary: Play/seek a published MP4 video
+      tags:
+        - Media
+      security: []
+      description:
+        Published ready metadata and actual safe file required. No direct
+        directory listing or access to private/temp/unregistered files. HTML5
+        video can use the URL directly; no Axios download required. Existing
+        frontend origins/CORS apply; video/mp4 and nosniff are set. Streams from
+        disk rather than loading the whole video into server memory.
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+          example: upload-demo-00000000-0000-0000-0000-000000000001.mp4
+        - &a56
+          name: Range
+          in: header
+          schema:
+            type: string
+          example: bytes=0-1023
+          description:
+            Optional single byte range; suffix and open-ended ranges supported.
+            Multiple/malformed/unsatisfiable ranges return 416.
+      responses: &a57
+        "200": &a59
+          description: MP4 bytes (HEAD returns headers only)
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Accept-Ranges:
+              schema:
+                type: string
+                example: bytes
+            Content-Length:
+              schema:
+                type: integer
+        "206": &a60
+          description: Partial MP4 bytes for browser seeking
+          content:
+            video/mp4:
+              schema:
+                type: string
+                format: binary
+          headers:
+            Content-Range:
+              schema:
+                type: string
+                example: bytes 0-1023/81565
+        "404": *a52
+        "416": &a61
+          description: "Invalid byte range; Content-Range: bytes */fileSize"
+        "503": *a55
+    head:
+      summary: Published MP4 headers
+      tags:
+        - Media
+      security: []
+      description:
+        Published ready metadata and actual safe file required. No direct
+        directory listing or access to private/temp/unregistered files. HTML5
+        video can use the URL directly; no Axios download required. Existing
+        frontend origins/CORS apply; video/mp4 and nosniff are set. Streams from
+        disk rather than loading the whole video into server memory.
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          schema:
+            type: string
+          example: upload-demo-00000000-0000-0000-0000-000000000001.mp4
+        - *a56
+      responses: *a57
+  /api/admin/uploads/{id}/preview:
+    get:
+      security: *a46
+      tags: *a47
+      summary: Authorized preview of ready private or public MP4
+      parameters:
+        - *a58
+        - *a56
+      responses:
+        "200": *a59
+        "206": *a60
+        "401": *a50
+        "403": *a51
+        "404": *a52
+        "416": *a61
+        "503": *a55
+      description:
+        Existing admin cookie and origin checks. private,no-store response;
+        Range/HEAD work like public delivery. This never publishes the asset.
+    head:
+      security: *a46
+      tags: *a47
+      summary: Authorized preview of ready private or public MP4
+      parameters:
+        - *a58
+        - *a56
+      responses:
+        "200": *a59
+        "206": *a60
+        "401": *a50
+        "403": *a51
+        "404": *a52
+        "416": *a61
+        "503": *a55
+      description:
+        Existing admin cookie and origin checks. private,no-store response;
+        Range/HEAD work like public delivery. This never publishes the asset.
 components:
   securitySchemes:
     bearerAuth:
@@ -4387,11 +4748,11 @@ components:
             Optional preserved legacy MOD identifier. Not generated for new
             products.
           example: MOD-001
-        name: &a65
+        name: &a84
           type: string
           example: Linen Wrap Top
           maxLength: 223
-        slug: &a67
+        slug: &a86
           type: string
           example: linen-wrap-top
         description:
@@ -4399,14 +4760,14 @@ components:
           example:
             "Educational demo: linen wrap top. A versatile piece for a considered
             everyday wardrobe."
-        price: &a75
+        price: &a94
           type: number
           example: 65
           description:
             Original undiscounted USD price; the only writable original-price
             field. Non-negative, maximum 100000, at most two decimal places.
             finalPrice is the actual selling price.
-        currency: &a76
+        currency: &a95
           type: string
           example: USD
         category:
@@ -4419,7 +4780,7 @@ components:
           example:
             - essentials
             - best-sellers
-        images: &a68
+        images: &a87
           type: array
           items:
             type: string
@@ -4429,14 +4790,14 @@ components:
           description:
             Backward-compatible default color gallery. images[0] is the product
             card image.
-        colors: &a69
+        colors: &a88
           type: array
           items:
             type: string
           example:
             - white
             - sage
-        sizes: &a72
+        sizes: &a91
           type: array
           items:
             type: string
@@ -4446,10 +4807,10 @@ components:
             - M
             - L
             - XL
-        inStock: &a74
+        inStock: &a93
           type: boolean
           example: true
-        stockQuantity: &a73
+        stockQuantity: &a92
           type: number
           example: 10
         material:
@@ -4491,7 +4852,7 @@ components:
         updatedAt:
           type: string
           example: 2026-11-13T12:00:00.000Z
-        colorOptions: &a70
+        colorOptions: &a89
           type: array
           items:
             $ref: "#/components/schemas/Color"
@@ -4510,7 +4871,7 @@ components:
           example: |-
             Soft, breathable linen with a relaxed silhouette.
             Finished with a side tie and reinforced seams.
-        subtitle: &a66
+        subtitle: &a85
           type: string
           maxLength: 200
           description:
@@ -4529,7 +4890,7 @@ components:
             documents. Each descriptor includes that product's current URL, main
             color and gallery. Historical unconverted records retain their
             embedded gallery data until the explicit migration.
-        defaultColor: &a71
+        defaultColor: &a90
           type: string
           description:
             Must match a colorVariants slug; defaults to the first variant on
@@ -4545,7 +4906,7 @@ components:
           description:
             "Compatibility alias of images: the default color gallery. Legacy
             writes may use this instead of images."
-        _id: &a64
+        _id: &a83
           type: string
           pattern: ^[a-fA-F0-9]{24}$
           readOnly: true
@@ -4574,11 +4935,11 @@ components:
           description:
             Creation naming metadata; each product name remains independently
             editable.
-        discountEnabled: &a77
+        discountEnabled: &a96
           type: boolean
           default: false
           description: Enable this independent product's percentage discount.
-        discountPercentage: &a78
+        discountPercentage: &a97
           type: number
           minimum: 0
           maximum: 100
@@ -4587,21 +4948,21 @@ components:
             Finite percentage. Must be greater than zero when enabled; 100% is
             supported by the simulated checkout. Disabled configuration never
             changes finalPrice.
-        discountedPrice: &a61
+        discountedPrice: &a80
           type: number
           nullable: true
           readOnly: true
           description:
             Backend-calculated final unit price when discountEnabled is true;
             null when inactive. Rounded half-up to cents.
-        finalPrice: &a62
+        finalPrice: &a81
           type: number
           readOnly: true
           minimum: 0
           description:
             Actual current selling price. Use this for product/cart display.
             Checkout recalculates it from current MongoDB data.
-        discountAmount: &a63
+        discountAmount: &a82
           type: number
           readOnly: true
           minimum: 0
@@ -4616,6 +4977,16 @@ components:
           description:
             "Details only: active reverse memberships, always [] when empty.
             Admin detail includes inactive memberships. No recursive products."
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
       required:
         - _id
         - discountEnabled
@@ -4634,6 +5005,16 @@ components:
           type: string
         image:
           type: string
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     Collection:
       type: object
       properties:
@@ -4650,6 +5031,16 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Day"
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     User:
       type: object
       properties:
@@ -4729,6 +5120,16 @@ components:
         slug: *a19
         image: *a19
         headerImage: *a19
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     Color:
       type: object
       required:
@@ -4902,8 +5303,18 @@ components:
             Finite percentage. Must be greater than zero when enabled; 100% is
             supported by the simulated checkout. Disabled configuration never
             changes finalPrice.
-        creationKey: *a43
-        bundleIds: *a44
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
+        creationKey: *a62
+        bundleIds: *a63
         colorBundleMemberships:
           type: object
           additionalProperties:
@@ -4995,6 +5406,38 @@ components:
           format: date-time
         referenced:
           type: boolean
+        originalFilename:
+          type: string
+          description:
+            Original basename; older image records fall back to generated
+            filename
+        mediaType:
+          type: string
+          enum:
+            - image
+            - video
+        mimeType:
+          type: string
+        isPublished:
+          type: boolean
+          description: Images remain public; video publication is explicit
+        status:
+          type: string
+          enum:
+            - ready
+            - deleting
+        duration:
+          type: number
+          description: Video seconds
+        codecs:
+          type: array
+          items:
+            type: string
+        previewUrl:
+          type: string
+          description:
+            Video-only authorized admin GET/HEAD preview, including private
+            videos; requires existing admin cookie
     DashboardStats:
       type: object
       properties:
@@ -5018,7 +5461,7 @@ components:
           type: integer
         lowStockThreshold:
           type: integer
-        inventory: &a45
+        inventory: &a64
           type: array
           items:
             type: object
@@ -5026,7 +5469,7 @@ components:
               name: *a19
               count:
                 type: integer
-        categoryDistribution: *a45
+        categoryDistribution: *a64
     ColorVariant:
       type: object
       additionalProperties: false
@@ -5036,10 +5479,10 @@ components:
         - hex
         - images
       properties:
-        name: *a46
-        slug: *a47
-        hex: *a48
-        images: *a49
+        name: *a65
+        slug: *a66
+        hex: *a67
+        images: *a68
         price:
           type: number
           description: This associated product's original price.
@@ -5099,7 +5542,17 @@ components:
           description:
             On PATCH, may identify only the product being edited. Creation
             cannot reuse an existing ID.
-        productSlug: *a50
+        productSlug: *a69
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Associated independent product's own video gallery; response-only
+            metadata in color descriptors.
+          readOnly: true
     BundleWrite:
       type: object
       additionalProperties: false
@@ -5108,23 +5561,23 @@ components:
         - description
         - price
       properties:
-        name: &a51
+        name: &a70
           type: string
           minLength: 1
           maxLength: 223
-        subtitle: &a52
+        subtitle: &a71
           type: string
           maxLength: 200
           default: ""
-        slug: &a53
+        slug: &a72
           type: string
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           maxLength: 120
-        description: &a54
+        description: &a73
           type: string
           minLength: 1
           maxLength: 5000
-        images: &a55
+        images: &a74
           type: array
           maxItems: 20
           uniqueItems: true
@@ -5150,30 +5603,40 @@ components:
             Distinct existing Product ObjectIds only. Quantity replaces
             duplicate references. Active bundles need two distinct products and
             an image.
-        price: &a56
+        price: &a75
           type: number
           minimum: 0
           maximum: 100000
           description:
             Manually configured original bundle price, independent of product
             totals
-        currency: &a57
+        currency: &a76
           type: string
           enum:
             - USD
           default: USD
-        discountEnabled: &a58
+        discountEnabled: &a77
           type: boolean
           default: false
-        discountPercentage: &a59
+        discountPercentage: &a78
           type: number
           minimum: 0
           maximum: 100
           default: 0
           description: Finite; greater than zero when enabled. 100% is supported.
-        isActive: &a60
+        isActive: &a79
           type: boolean
           default: false
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     BundlePatch:
       type: object
       additionalProperties: false
@@ -5246,90 +5709,120 @@ components:
         isActive:
           type: boolean
           default: false
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     BundleSummary:
       type: object
       properties:
-        name: *a51
-        subtitle: *a52
-        slug: *a53
-        description: *a54
-        images: *a55
-        price: *a56
-        currency: *a57
-        discountEnabled: *a58
-        discountPercentage: *a59
-        isActive: *a60
-        _id: *a10
-        discountedPrice: *a61
-        finalPrice: *a62
-        discountAmount: *a63
-        individualOriginalPriceTotal: &a79
-          type: number
-        individualFinalPriceTotal: &a80
-          type: number
-        totalSavings: &a81
-          type: number
-          description: Current individual total minus bundle finalPrice; may be negative
-        productCount: &a82
-          type: integer
-        inStock: &a83
-          type: boolean
-        availableQuantity: &a84
-          type: integer
-          minimum: 0
-        createdAt: &a85
-          type: string
-          format: date-time
-        updatedAt: &a86
-          type: string
-          format: date-time
-    BundleProduct:
-      type: object
-      nullable: true
-      properties:
-        _id: *a64
-        name: *a65
-        subtitle: *a66
-        slug: *a67
-        images: *a68
-        colors: *a69
-        colorOptions: *a70
-        defaultColor: *a71
-        sizes: *a72
-        stockQuantity: *a73
-        inStock: *a74
+        name: *a70
+        subtitle: *a71
+        slug: *a72
+        description: *a73
+        images: *a74
         price: *a75
         currency: *a76
         discountEnabled: *a77
         discountPercentage: *a78
-        discountedPrice: *a61
-        finalPrice: *a62
-        discountAmount: *a63
+        isActive: *a79
+        _id: *a10
+        discountedPrice: *a80
+        finalPrice: *a81
+        discountAmount: *a82
+        individualOriginalPriceTotal: &a98
+          type: number
+        individualFinalPriceTotal: &a99
+          type: number
+        totalSavings: &a100
+          type: number
+          description: Current individual total minus bundle finalPrice; may be negative
+        productCount: &a101
+          type: integer
+        inStock: &a102
+          type: boolean
+        availableQuantity: &a103
+          type: integer
+          minimum: 0
+        createdAt: &a104
+          type: string
+          format: date-time
+        updatedAt: &a105
+          type: string
+          format: date-time
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
+    BundleProduct:
+      type: object
+      nullable: true
+      properties:
+        _id: *a83
+        name: *a84
+        subtitle: *a85
+        slug: *a86
+        images: *a87
+        colors: *a88
+        colorOptions: *a89
+        defaultColor: *a90
+        sizes: *a91
+        stockQuantity: *a92
+        inStock: *a93
+        price: *a94
+        currency: *a95
+        discountEnabled: *a96
+        discountPercentage: *a97
+        discountedPrice: *a80
+        finalPrice: *a81
+        discountAmount: *a82
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     Bundle:
       type: object
       properties:
-        name: *a51
-        subtitle: *a52
-        slug: *a53
-        description: *a54
-        images: *a55
-        price: *a56
-        currency: *a57
-        discountEnabled: *a58
-        discountPercentage: *a59
-        isActive: *a60
+        name: *a70
+        subtitle: *a71
+        slug: *a72
+        description: *a73
+        images: *a74
+        price: *a75
+        currency: *a76
+        discountEnabled: *a77
+        discountPercentage: *a78
+        isActive: *a79
         _id: *a10
-        discountedPrice: *a61
-        finalPrice: *a62
-        discountAmount: *a63
-        individualOriginalPriceTotal: *a79
-        individualFinalPriceTotal: *a80
-        totalSavings: *a81
-        productCount: *a82
-        inStock: *a83
-        availableQuantity: *a84
-        createdAt: *a85
-        updatedAt: *a86
+        discountedPrice: *a80
+        finalPrice: *a81
+        discountAmount: *a82
+        individualOriginalPriceTotal: *a98
+        individualFinalPriceTotal: *a99
+        totalSavings: *a100
+        productCount: *a101
+        inStock: *a102
+        availableQuantity: *a103
+        createdAt: *a104
+        updatedAt: *a105
         products:
           type: array
           items:
@@ -5340,6 +5833,16 @@ components:
                 type: integer
               product:
                 $ref: "#/components/schemas/BundleProduct"
+        videos:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          default: *a28
+          items: *a29
+          description:
+            Ordered optional published managed MP4 URLs. Empty for legacy
+            products without videos. Images remain separate. Omit on PATCH to
+            preserve; [] clears references without deleting files.
     ProductPagination:
       type: object
       required:
@@ -5387,10 +5890,10 @@ components:
           description:
             Six-digit HEX; null for selected zero-count options with no
             matching public metadata
-        count: &a87
+        count: &a106
           type: integer
           minimum: 0
-        selected: &a88
+        selected: &a107
           type: boolean
         inconsistentMetadata:
           type: boolean
@@ -5402,8 +5905,8 @@ components:
         - selected
       properties:
         name: *a6
-        count: *a87
-        selected: *a88
+        count: *a106
+        selected: *a107
     TaxonomyFilterOption:
       type: object
       required:
@@ -5418,15 +5921,15 @@ components:
           nullable: true
         name: *a6
         slug: *a6
-        count: *a87
-        selected: *a88
+        count: *a106
+        selected: *a107
     DayFilterOption:
       type: object
       properties:
         name: *a6
         slug: *a6
-        count: *a87
-        selected: *a88
+        count: *a106
+        selected: *a107
     ProductFilterOptions:
       type: object
       required:
@@ -5476,13 +5979,13 @@ components:
         availability:
           type: object
           properties:
-            inStock: *a87
-            outOfStock: *a87
+            inStock: *a106
+            outOfStock: *a106
         discounts:
           type: object
           properties:
-            onSale: *a87
-            regularPrice: *a87
+            onSale: *a106
+            regularPrice: *a106
         total:
           type: integer
           minimum: 0

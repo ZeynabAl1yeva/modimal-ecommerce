@@ -1,3 +1,4 @@
+import { VideoEditor } from "../components/VideoEditor";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,6 +35,7 @@ export const bundleFormSchema = z
     discountPercentage: z.number().finite().min(0).max(100),
     isActive: z.boolean(),
     images: z.array(z.string()).max(20),
+    videos: z.array(z.string()).max(20).optional(),
     products: z
       .array(
         z.object({
@@ -69,6 +71,7 @@ export function BundleEditor({ creating }: { creating: boolean }) {
     navigate = useNavigate(),
     cache = useQueryClient(),
     toast = useToast();
+  const [videos, setVideos] = useState<string[]>([]);
   const [images, setImages] = useState<string[]>([]),
     [members, setMembers] = useState<Member[]>([]),
     [active, setActive] = useState(false),
@@ -105,6 +108,7 @@ export function BundleEditor({ creating }: { creating: boolean }) {
         discountPercentage: b.discountPercentage,
       });
       setImages(b.images);
+      setVideos(b.videos || []);
       setMembers(b.products || []);
       setActive(b.isActive);
       setDirty(false);
@@ -149,6 +153,7 @@ export function BundleEditor({ creating }: { creating: boolean }) {
       discountEnabled: d.discountEnabled,
       discountPercentage: d.discountPercentage,
       images,
+      videos,
       isActive: active,
       products: members.map(({ productId, quantity }) => ({
         productId,
@@ -261,6 +266,17 @@ export function BundleEditor({ creating }: { creating: boolean }) {
                 setImages(v);
                 setDirty(true);
               }}
+            />
+          </section>
+          <section className="panel form-section">
+            <h2>Bundle Videos</h2>
+            <VideoEditor
+              value={videos}
+              onChange={(v) => {
+                setVideos(v);
+                setDirty(true);
+              }}
+              hint={watch("name") || "bundle"}
             />
           </section>
           <section className="panel form-section">

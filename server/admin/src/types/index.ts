@@ -7,12 +7,14 @@ export type User = {
   createdAt?: string;
 };
 export type Day = {
+  videos?: string[];
   name: string;
   slug: string;
   image: string;
   headerImage: string;
 };
 export type Taxonomy = {
+  videos?: string[];
   _id: string;
   name: string;
   slug: string;
@@ -24,6 +26,7 @@ export type Taxonomy = {
 };
 export type Color = { name: string; hex: string };
 export type ColorVariant = Color & {
+  videos?: string[];
   slug: string;
   images: string[];
   productId?: string;
@@ -38,6 +41,7 @@ export type ColorVariant = Color & {
   discountAmount?: number;
 };
 export type Product = {
+  videos?: string[];
   bundles?: Bundle[];
   _id: string;
   productGroupId?: string;
@@ -82,6 +86,7 @@ export type Product = {
   isNew: boolean;
 };
 export type Bundle = {
+  videos?: string[];
   _id: string;
   name: string;
   subtitle: string;
@@ -112,6 +117,7 @@ export type Bundle = {
       | "subtitle"
       | "slug"
       | "images"
+      | "videos"
       | "colors"
       | "colorOptions"
       | "defaultColor"
@@ -129,6 +135,16 @@ export type Bundle = {
   }[];
 };
 export type Media = {
+  previewUrl?: string;
+  originalFilename?: string;
+  mediaType?: "image" | "video";
+  mimeType?: string;
+  isPublished?: boolean;
+  status?: "ready" | "deleting";
+  duration?: number;
+  width?: number;
+  height?: number;
+  codecs?: string[];
   id: string;
   filename: string;
   url: string;

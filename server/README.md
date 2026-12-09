@@ -292,6 +292,8 @@ Percentage discounts are managed in the existing admin product editor. `price` r
 
 ## 8. Tests and local verification
 
+MP4 media upload, explicit publication, protected previews and browser Range/HEAD delivery are documented in [Video media](docs/VIDEO_MEDIA.md). Default video limit is 50 MB via `MAX_VIDEO_SIZE_MB`; persistent storage defaults to `storage/videos`. See the Azerbaijani [video integration examples](STUDENT_API_GUIDE_AZ.md#videos). Existing image fields and upload behavior remain separate.
+
 Dedicated Bundle management and bidirectional product membership are described in [Bundles](docs/BUNDLES.md), including pricing, inventory-safe typed checkout, new endpoints, integration examples and the explicit index setup dry run. The existing `bundles` Collection taxonomy is preserved.
 
 ```powershell

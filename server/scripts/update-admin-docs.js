@@ -2,6 +2,7 @@ import fs from "node:fs";
 import YAML from "yaml";
 import { extendBundleSpec } from "./bundle-openapi.js";
 import { extendProductFilteringSpec } from "./product-filter-openapi.js";
+import { extendVideoSpec } from "./video-openapi.js";
 const file = "docs/openapi.yaml",
   spec = YAML.parse(fs.readFileSync(file, "utf8"));
 const ref = (n) => ({ $ref: "#/components/schemas/" + n }),
@@ -1055,5 +1056,6 @@ spec.info.description +=
   " Product price is the original price; finalPrice is the actual selling price. Discounts are derived, never persisted or accepted from clients as calculated prices. Missing discount fields default to disabled without a migration.";
 extendBundleSpec(spec);
 extendProductFilteringSpec(spec);
+extendVideoSpec(spec);
 fs.writeFileSync(file, YAML.stringify(spec).replaceAll("32 KB", "256 KB"));
 console.log("Admin OpenAPI documentation updated");

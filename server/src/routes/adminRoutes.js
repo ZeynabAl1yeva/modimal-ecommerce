@@ -1,3 +1,4 @@
+import { serveVideo } from "../services/videoDelivery.js";
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import multer from "multer";
@@ -13,9 +14,12 @@ import {
 } from "../middleware/adminMiddleware.js";
 import * as catalog from "../controllers/adminCatalogController.js";
 import * as bundles from "../controllers/bundleController.js";
+import videoUpload from "../middleware/videoUpload.js";
+import { saveVideoUploads, maxVideoBytes } from "../services/videoService.js";
+import { publishMedia } from "../services/mediaService.js";
 import { catalogWrite } from "../services/catalogLock.js";
 import { saveUploads, deleteMedia } from "../services/mediaService.js";
-import { ok } from "../utils/apiResponse.js";
+import { ok, ApiError } from "../utils/apiResponse.js";
 const router = Router();
 router.use(adminOrigin);
 router.use((_req, res, next) => {
@@ -70,6 +74,38 @@ for (const kind of ["categories", "collections"]) {
   router.delete("/" + kind + "/:id", write(c.remove));
 }
 router.get("/users", catalog.users);
+router.get("/uploads/:id/preview", serveVideo(true));
+router.get("/uploads/config", (_req, res) =>
+  ok(res, {
+    maxVideoSizeMB: maxVideoBytes() / 1024 / 1024,
+    maxVideoFiles: 4,
+    maxImageSizeMB: 5,
+    supportedVideoMimeTypes: ["video/mp4"],
+    supportedCodecs: ["H.264", "AAC-LC"],
+  }),
+);
+router.post(
+  "/uploads/videos",
+  videoUpload,
+  write(async (req, res) => {
+    return ok(
+      res,
+      await saveVideoUploads(
+        req.files,
+        req.body?.hint,
+        req.body?.isPublished ?? "false",
+        () => req.aborted || res.destroyed,
+      ),
+      201,
+    );
+  }),
+);
+router.patch(
+  "/uploads/:id",
+  write(async (req, res) =>
+    ok(res, await publishMedia(req.params.id, req.body)),
+  ),
+);
 router.get("/uploads", catalog.media);
 const upload = multer({
   storage: multer.memoryStorage(),

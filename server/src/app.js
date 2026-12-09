@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ApiError } from "./utils/apiResponse.js";
 import productRoutes from "./routes/productRoutes.js";
+import videoRoutes from "./routes/videoRoutes.js";
 import bundleRoutes from "./routes/bundleRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import collectionRoutes from "./routes/collectionRoutes.js";
@@ -39,7 +40,13 @@ export function createApp() {
   app.use(
     cors({
       credentials: true,
-      exposedHeaders: ["X-Request-ID", "Retry-After"],
+      exposedHeaders: [
+        "X-Request-ID",
+        "Retry-After",
+        "Content-Range",
+        "Accept-Ranges",
+        "Content-Length",
+      ],
       origin(origin, cb) {
         if (
           !origin ||
@@ -70,6 +77,12 @@ export function createApp() {
         readFileSync(new URL("../docs/openapi.yaml", import.meta.url), "utf8"),
       ),
     ),
+  );
+  app.use(
+    "/videos",
+    requireDatabase,
+    helmet.crossOriginResourcePolicy({ policy: "cross-origin" }),
+    videoRoutes,
   );
   app.get("/api/health", (_req, res) =>
     res.json({ success: true, data: { status: "ok" } }),

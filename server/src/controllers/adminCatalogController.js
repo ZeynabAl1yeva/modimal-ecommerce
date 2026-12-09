@@ -1,3 +1,5 @@
+import { ensureVideo } from "../services/videoService.js";
+import { withVideoDefaults } from "../utils/videoFields.js";
 import { productLookup } from "../utils/productIdentity.js";
 import { assertOptionalLegacyId } from "../services/productIdentityIndexes.js";
 import { assertValidPricing } from "../utils/pricing.js";
@@ -135,6 +137,7 @@ async function productInput(body, existing) {
     ...(data.colorVariants || []).flatMap((v) => v.images),
   ]))
     await ensureImage(image);
+  for (const video of data.videos) await ensureVideo(video);
   delete data.productImages;
   data.colorOptions = data.colors.map((c) =>
     typeof c === "string"
@@ -355,7 +358,7 @@ export function taxonomy(kind) {
       ]);
       const data = await Promise.all(
         rows.map(async (r) => ({
-          ...r,
+          ...withVideoDefaults(r),
           productsCount: await Product.countDocuments({ [field]: r.slug }),
         })),
       );
@@ -382,8 +385,16 @@ export function taxonomy(kind) {
       if (!old) throw new ApiError(404, "Record not found");
       const keys =
         kind === "categories"
-          ? ["name", "slug", "description", "image"]
-          : ["name", "slug", "description", "image", "headerImage", "items"];
+          ? ["name", "slug", "description", "image", "videos"]
+          : [
+              "name",
+              "slug",
+              "description",
+              "image",
+              "headerImage",
+              "items",
+              "videos",
+            ];
       const data = parse(taxonomySchema, { ...pick(old, keys), ...req.body });
       if (Object.keys(req.body).some((k) => !keys.includes(k)))
         throw new ApiError(400, "Unknown field");
@@ -434,6 +445,11 @@ export function taxonomy(kind) {
   };
 }
 async function validateTaxonomyImages(data) {
+  for (const url of [
+    ...(data.videos || []),
+    ...(data.items || []).flatMap((item) => item.videos || []),
+  ])
+    await ensureVideo(url);
   const slugs = data.items?.map((i) => i.slug) || [];
   if (new Set(slugs).size !== slugs.length)
     throw new ApiError(400, "Nested item slugs must be unique");
@@ -520,9 +536,18 @@ export async function dashboard(_req, res) {
   });
 }
 export async function media(req, res) {
-  const { page, limit, search } = queryPage(req.query);
-  const all = (await listMedia())
-    .filter((i) => i.filename.toLowerCase().includes(search.toLowerCase()))
+  const { page, limit, search } = queryPage(req.query, ["type"]);
+  const type = req.query.type || "all";
+  if (!["all", "image", "video"].includes(type))
+    throw new ApiError(400, "type must be all, image or video");
+  const all = (await listMedia(type))
+    .filter(
+      (i) =>
+        (i.originalFilename || i.filename)
+          .toLowerCase()
+          .includes(search.toLowerCase()) ||
+        i.filename.toLowerCase().includes(search.toLowerCase()),
+    )
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   return ok(res, all.slice((page - 1) * limit, page * limit), 200, {
     pagination: pagination(page, limit, all.length),

@@ -1,3 +1,4 @@
+import { videoArrayField } from "../utils/videoFields.js";
 import mongoose from "mongoose";
 import { isMoneyValue, pricingIssue } from "../utils/pricing.js";
 const requiredText = { type: String, required: true, trim: true };
@@ -46,6 +47,7 @@ const schema = new mongoose.Schema(
     creationKey: { type: String },
     creationFingerprint: { type: String, select: false },
     archivedAt: { type: Date },
+    videos: videoArrayField(),
     name: requiredText,
     subtitle: { type: String, maxlength: 200 },
     slug: { ...requiredText, unique: true },

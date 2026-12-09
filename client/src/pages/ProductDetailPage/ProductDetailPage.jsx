@@ -6,6 +6,7 @@ import api from '../../services/api';
 import { useStore } from '../../context/StoreContext';
 import Breadcrumb from '../../components/Common/Breadcrumb/Breadcrumb';
 import SafeImage from '../../components/Common/SafeImage';
+import SafeVideo from '../../components/Common/SafeVideo';
 import Price from '../../components/Common/Price';
 import './ProductDetailPage.css';
 
@@ -154,6 +155,7 @@ const ProductDetailPage = () => {
   const hasSizes = product.sizes?.length > 0;
   const canAdd = product.inStock && product.stockQuantity > 0 && (!hasSizes || selectedSize);
   const visibleRelated = relatedProducts.filter((item) => !brokenRelatedIds[item._id]).slice(0, 3);
+  const productVideos = Array.isArray(product.videos) ? product.videos.filter(Boolean) : [];
 
   const handleAddToCart = () => {
     if (!canAdd) return;
@@ -255,6 +257,19 @@ const ProductDetailPage = () => {
                     key={idx}
                     className={activeImg === idx ? 'active' : ''}
                     onClick={() => setActiveImg(idx)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {productVideos.length > 0 && (
+              <div className="product-videos-list">
+                {productVideos.map((vidPath, vIdx) => (
+                  <SafeVideo
+                    key={`${vidPath}-${vIdx}`}
+                    path={vidPath}
+                    className="detail-product-video"
+                    ariaLabel={`${product.name} video ${vIdx + 1}`}
                   />
                 ))}
               </div>
@@ -490,7 +505,7 @@ const ProductDetailPage = () => {
                     ))}
                   </ul>
                 ) : (
-                  <p>{product.subtitle || product.description}</p>
+                  <p>{product.productDetailsDescription || product.subtitle || product.description}</p>
                 )}
               </div>
             )}

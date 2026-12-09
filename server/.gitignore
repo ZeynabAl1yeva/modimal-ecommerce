@@ -7,3 +7,6 @@ coverage/
 *.log
 admin/dist/
 admin/*.tsbuildinfo
+
+# Persistent uploaded video bytes and private staging files
+storage/videos/

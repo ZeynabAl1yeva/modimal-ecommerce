@@ -1,7 +1,9 @@
+import { videoArrayField } from "../utils/videoFields.js";
 import mongoose from "mongoose";
 import { isMoneyValue, pricingIssue } from "../utils/pricing.js";
 const schema = new mongoose.Schema(
   {
+    videos: videoArrayField(),
     name: { type: String, required: true, trim: true, maxlength: 223 },
     subtitle: { type: String, default: "", maxlength: 200 },
     slug: {

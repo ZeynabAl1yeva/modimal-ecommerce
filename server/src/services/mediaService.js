@@ -10,6 +10,14 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
+import mongoose from "mongoose";
+import MediaAsset from "../models/MediaAsset.js";
+import {
+  videoFilename,
+  videoRoot,
+  originalFilename,
+  assetDto,
+} from "./videoService.js";
 import Product from "../models/Product.js";
 import Bundle from "../models/Bundle.js";
 import Category from "../models/Category.js";
@@ -36,6 +44,7 @@ export async function ensureImage(url) {
 }
 export async function saveUploads(files, hint = "image") {
   if (!files?.length) throw new ApiError(400, "Choose at least one image");
+  const uploadBatchId = randomUUID();
   const buffers = [];
   for (const f of files) {
     try {
@@ -58,6 +67,7 @@ export async function saveUploads(files, hint = "image") {
             : "jpg"
           : meta.format;
       buffers.push({
+        originalFilename: originalFilename(f.originalname),
         buffer: await image.rotate().toFormat(meta.format).toBuffer(),
         ext,
         width: meta.width,
@@ -89,9 +99,20 @@ export async function saveUploads(files, hint = "image") {
         size: b.buffer.length,
         width: b.width,
         height: b.height,
+        originalFilename: b.originalFilename,
+        mediaType: "image",
+        mimeType:
+          b.ext === "jpg" || b.ext === "jpeg" ? "image/jpeg" : "image/" + b.ext,
+        isPublished: true,
       });
     }
+    await MediaAsset.insertMany(
+      saved.map(({ id, ...record }) => ({ _id: id, uploadBatchId, ...record })),
+    );
   } catch (e) {
+    await MediaAsset.collection
+      .deleteMany({ _id: { $in: saved.map((f) => f.id) }, uploadBatchId })
+      .catch(() => {});
     await Promise.all(
       saved.map((f) => unlink(join(mediaRoot(), f.filename)).catch(() => {})),
     );
@@ -101,55 +122,118 @@ export async function saveUploads(files, hint = "image") {
 }
 export async function isReferenced(url) {
   return Boolean(
-    (await Bundle.exists({ images: url })) ||
+    (await Bundle.exists({ $or: [{ images: url }, { videos: url }] })) ||
     (await Product.exists({
       $or: [
         { images: url },
+        { videos: url },
         { productImages: url },
         { "colorVariants.images": url },
       ],
     })) ||
-    (await Category.exists({ image: url })) ||
+    (await Category.exists({ $or: [{ image: url }, { videos: url }] })) ||
     (await Collection.exists({
       $or: [
         { image: url },
+        { videos: url },
         { headerImage: url },
         { "items.image": url },
+        { "items.videos": url },
         { "items.headerImage": url },
       ],
     })),
   );
 }
-export async function listMedia() {
-  await mkdir(mediaRoot(), { recursive: true });
-  const names = (await readdir(mediaRoot())).filter((n) => managed.test(n));
-  return Promise.all(
-    names.map(async (filename) => {
-      const info = await stat(join(mediaRoot(), filename));
-      const url = "/images/" + filename;
-      return {
+export async function listMedia(type = "all") {
+  const images = [];
+  if (type !== "video") {
+    await mkdir(mediaRoot(), { recursive: true });
+    const names = (await readdir(mediaRoot())).filter((n) => managed.test(n));
+    const records = await MediaAsset.find({
+      _id: mongoose.trusted({ $in: names }),
+    }).lean();
+    const byName = new Map(records.map((record) => [record.filename, record]));
+    for (const filename of names) {
+      const info = await stat(join(mediaRoot(), filename)),
+        url = "/images/" + filename,
+        record = byName.get(filename);
+      images.push({
+        ...(record ? assetDto(record) : {}),
         id: filename,
         filename,
         url,
         size: info.size,
-        createdAt: info.birthtime,
+        createdAt: record?.createdAt || info.birthtime,
+        originalFilename: record?.originalFilename || filename,
+        mediaType: "image",
+        mimeType:
+          record?.mimeType ||
+          (filename.endsWith("jpg") || filename.endsWith("jpeg")
+            ? "image/jpeg"
+            : "image/" + filename.split(".").pop()),
+        isPublished: true,
         referenced: await isReferenced(url),
-      };
-    }),
-  );
+      });
+    }
+  }
+  if (type === "image") return images;
+  const videos = await MediaAsset.find({ mediaType: "video" }).lean();
+  return [
+    ...images,
+    ...(await Promise.all(
+      videos.map(async (asset) => ({
+        ...assetDto(asset),
+        referenced: await isReferenced(asset.url),
+      })),
+    )),
+  ];
 }
-export async function deleteMedia(id) {
-  if (!managed.test(id))
-    throw new ApiError(400, "Only managed upload filenames may be deleted");
-  if (await isReferenced("/images/" + id))
+export async function publishMedia(id, body) {
+  if (
+    !body ||
+    Object.keys(body).length !== 1 ||
+    typeof body.isPublished !== "boolean"
+  )
+    throw new ApiError(400, "Supply only the isPublished boolean");
+  const asset = await MediaAsset.findById(id);
+  if (!asset || asset.mediaType !== "video" || asset.status !== "ready")
+    throw new ApiError(404, "Video not found");
+  if (!body.isPublished && (await isReferenced(asset.url)))
     throw new ApiError(
       409,
-      "Image is still referenced. Remove it from all records first",
+      "Video is in use. Remove it from every record before unpublishing",
     );
-  try {
-    await unlink(join(mediaRoot(), id));
-  } catch (e) {
-    if (e.code === "ENOENT") throw new ApiError(404, "Image not found");
-    throw e;
+  asset.isPublished = body.isPublished;
+  await asset.save();
+  return assetDto(asset);
+}
+export async function deleteMedia(id) {
+  if (!managed.test(id) && !videoFilename.test(id))
+    throw new ApiError(400, "Only managed upload filenames may be deleted");
+  const video = videoFilename.test(id),
+    url = (video ? "/videos/" : "/images/") + id;
+  if (await isReferenced(url))
+    throw new ApiError(
+      409,
+      "Media is still referenced. Remove it from all records first (including archived records)",
+    );
+  const asset = await MediaAsset.findById(id);
+  if (video && !asset) throw new ApiError(404, "Video not found");
+  if (video) {
+    asset.status = "deleting";
+    await asset.save();
   }
+  try {
+    await unlink(join(video ? videoRoot() : mediaRoot(), id));
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      if (video) {
+        asset.status = "ready";
+        await asset.save();
+      }
+      throw error;
+    }
+    if (!asset) throw new ApiError(404, "Media not found");
+  }
+  if (asset) await asset.deleteOne();
 }

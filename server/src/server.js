@@ -27,7 +27,9 @@ try {
       ? "PORT is already in use; stop the other server or set a different PORT."
       : error.message.startsWith("Set ") ||
           error.message.startsWith("PORT") ||
-          error.message.startsWith("JWT_")
+          error.message.startsWith("JWT_") ||
+          error.message.startsWith("MAX_VIDEO_SIZE_MB") ||
+          error.message.startsWith("Video storage")
         ? error.message
         : "Startup failed: database connection unavailable. See structured database diagnostics; run npm run db:diagnose.",
   );

@@ -1,5 +1,8 @@
+import { maxVideoBytes, videoRoot } from "../services/videoService.js";
 import { sessionPolicy } from "../services/adminSessions.js";
 export function validateEnvironment({ database = true, auth = true } = {}) {
+  maxVideoBytes();
+  videoRoot();
   if (auth) sessionPolicy();
   if (
     database &&

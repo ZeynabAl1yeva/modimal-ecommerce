@@ -1,3 +1,5 @@
+import { videoUrlsSchema } from "../utils/videoFields.js";
+import { ensureVideo } from "./videoService.js";
 import mongoose from "mongoose";
 import { z } from "zod";
 import Bundle from "../models/Bundle.js";
@@ -27,6 +29,7 @@ export const bundleIdsSchema = z
   .refine((v) => new Set(v).size === v.length, "Duplicate bundle selection");
 const schema = z
   .object({
+    videos: videoUrlsSchema,
     name: z.string().trim().min(1).max(223),
     subtitle: z.string().max(200).default(""),
     slug: z
@@ -90,6 +93,7 @@ export async function bundleInput(body, old) {
       400,
       "Published bundles require at least two distinct products and an image",
     );
+  for (const video of data.videos) await ensureVideo(video);
   for (const image of data.images) await ensureImage(image);
   return data;
 }
@@ -189,6 +193,7 @@ export function serializeBundle(bundle, includeProducts = false) {
     slug: bundle.slug,
     description: bundle.description,
     images: bundle.images,
+    videos: bundle.videos || [],
     price: bundle.price,
     currency: bundle.currency,
     ...pricing,
@@ -217,6 +222,7 @@ export function serializeBundle(bundle, includeProducts = false) {
                 "subtitle",
                 "slug",
                 "images",
+                "videos",
                 "colors",
                 "colorOptions",
                 "defaultColor",

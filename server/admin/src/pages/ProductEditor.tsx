@@ -1,3 +1,4 @@
+import { VideoEditor } from "../components/VideoEditor";
 import { isProductId, productDetailPath } from "../utils/productRoute";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
@@ -249,6 +250,23 @@ export function ProductEditor({ mode }: { mode: "create" | "edit" }) {
       )}
       <div className="editor-layout">
         <div className="editor-main">
+          <section className="panel form-section">
+            <h2>Product Videos</h2>
+            <p>
+              These videos belong to this product. Initial color creation copies
+              them once; later edits remain independent.
+            </p>
+            <VideoEditor
+              value={watch("videos")}
+              onChange={(v) =>
+                setValue("videos", v, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+              hint={watch("name") || "product"}
+            />
+          </section>
           <section className="panel form-section">
             <h2>Bundle Membership</h2>
             <p>

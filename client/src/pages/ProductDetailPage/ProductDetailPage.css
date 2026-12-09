@@ -557,3 +557,18 @@
     grid-template-columns: 1fr;
   }
 }
+.detail-product-video,
+.modiweek-hero-video {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.product-videos-list {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

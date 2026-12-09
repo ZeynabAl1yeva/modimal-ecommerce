@@ -24,7 +24,7 @@ export function ImageEditor({
     queryKey: ["media-picker", libraryPage],
     queryFn: ({ signal }) =>
       api<Media[]>(
-        "/uploads?limit=24&page=" + libraryPage,
+        "/uploads?type=image&limit=24&page=" + libraryPage,
         "GET",
         undefined,
         signal,
