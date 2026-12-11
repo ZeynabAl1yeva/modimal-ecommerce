@@ -1,9 +1,15 @@
 // Read-only diagnostics. This command never imports models or writes to MongoDB.
 import "dotenv/config";
+import { configureDns } from "../src/config/dns.js";
 import mongoose from "mongoose";
 import tls from "node:tls";
 import { resolveSrv } from "node:dns/promises";
 import { databaseErrorSummary } from "../src/utils/databaseErrors.js";
+try {
+  configureDns();
+} catch {
+  process.exit(1);
+}
 const uri = process.env.MONGO_URI;
 function report(value) {
   console.log(JSON.stringify(value));
@@ -94,6 +100,7 @@ if (process.argv.includes("--tls")) {
         ),
       );
     } catch (error) {
+      process.exitCode = 1;
       report({
         stage: "dns",
         status: "FAIL",

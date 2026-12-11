@@ -1,6 +1,8 @@
 import "dotenv/config";
+import { configureDns } from "../src/config/dns.js";
 import mongoose from "mongoose";
 try {
+  configureDns();
   if (
     process.argv
       .slice(2)

@@ -1,10 +1,12 @@
 import "dotenv/config";
+import { configureDns } from "../src/config/dns.js";
 import mongoose from "mongoose";
 import { migrateProductIdentityIndexes } from "../src/services/productIdentityIndexes.js";
 import { databaseErrorSummary } from "../src/utils/databaseErrors.js";
 // No model imports: dry-run cannot trigger automatic collection or index creation.
 let client;
 try {
+  configureDns();
   if (!process.env.MONGO_URI) throw new Error("MONGO_URI is required");
   client = new mongoose.mongo.MongoClient(process.env.MONGO_URI, {
     serverSelectionTimeoutMS: 5000,

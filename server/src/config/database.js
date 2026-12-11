@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { configureDns } from "./dns.js";
 import { ApiError } from "../utils/apiResponse.js";
 import { databaseFailure } from "../utils/databaseErrors.js";
 import { logEvent } from "../utils/logger.js";
@@ -36,6 +37,7 @@ export async function connectDatabase(
   if (!uri) throw new Error("MONGO_URI is required");
   if (!Number.isInteger(attempts) || attempts < 1 || attempts > 3)
     throw new Error("Database attempts must be between 1 and 3");
+  configureDns();
   observe(mongoose.connection);
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {

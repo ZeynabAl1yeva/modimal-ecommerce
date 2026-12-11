@@ -108,6 +108,37 @@ Origin scheme + host + port deməkdir: `http://localhost:5173`. Sonuna `/` əlav
 
 Tələbə frontend-i Atlas-a birbaşa bağlanmır. O, yalnız HTTP API-yə sorğu göndərir.
 
+<a id="atlas-dns"></a>
+
+### Atlas üçün ixtiyari DNS konfiqurasiyası
+
+Atlas aktiv olsa da Node.js `querySrv ECONNREFUSED` xətası verirsə və seçdiyiniz DNS serverlərinə şəbəkədən giriş varsa, backend-in mövcud `.env` faylına bu sətri əlavə edin:
+
+```env
+DNS_SERVERS=8.8.8.8,8.8.4.4
+```
+
+Dəyər vergüllə ayrılmış IPv4/IPv6 ünvanları olmalıdır; boş element, hostname və port qəbul edilmir. Dəyişən yazılmayıbsa və ya boşdursa sistem resolver-i saxlanır. Serveri yenidən başladın. Bu parametr yalnız həmin Node prosesinə aiddir; Windows DNS ayarları və TLS yoxlaması dəyişmir, administrator hüququ tələb olunmur. `.env` faylını frontend-ə və Git-ə qoymayın.
+
+Layihənin kökündə işlədin:
+
+```powershell
+npm run db:diagnose -- --tls
+npm run dev
+```
+
+İlk əmr yalnız DNS/TLS və baza bağlantısı/oxuma icazələrini yoxlayır; məlumat yazmır. Uğurlu diaqnostikadan sonra ikinci əmr backend-i başladır. Logda `dns.configured`, `dnsMode: custom` və seçilən ünvanlar görünür; parametr yoxdursa `dnsMode: system` görünür. Yanlış dəyərdə `dns.configuration_invalid` verilir və bağlantı qurulmur. Seed, admin və miqrasiya əmrləri də eyni parametri avtomatik oxuyur; DNS problemini düzəltmək üçün onları işlətməyin.
+
+Yalnız cari PowerShell sessiyasında yoxlamaq üçün:
+
+```powershell
+$env:DNS_SERVERS = "8.8.8.8,8.8.4.4"
+npm run db:diagnose -- --tls
+Remove-Item Env:DNS_SERVERS
+```
+
+Daimi lokal konfiqurasiya üçün `.env` sətrini saxlayın. PowerShell mühit dəyişəni `.env` dəyərindən üstün olur. Parametri siləndən sonra yeni Node prosesi başladın ki, standart resolver istifadə olunsun.
+
 ### 2.4. Demo məlumat və seed
 
 Hazır bazada məhsullar varsa seed lazım deyil. `npm run seed` kateqoriya/kolleksiyaları slug-a, demo məhsulları köhnə `id` sahəsinə görə əlavə edir və uyğun qeydlərin verilmiş sahələrini `$set` ilə yeniləyə bilər. Bazanı drop etmir, siyahıda olmayan qeydləri və istifadəçiləri silmir; buna baxmayaraq **mövcud məlumatı dəyişə bilər**.

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { configureDns } from "../src/config/dns.js";
 import Bundle from "../src/models/Bundle.js";
 import CheckoutReceipt from "../src/models/CheckoutReceipt.js";
 const args = process.argv.slice(2);
@@ -21,6 +22,7 @@ else {
   await import("dotenv/config");
   if (!process.env.MONGO_URI) throw new Error("MONGO_URI is required");
   try {
+    configureDns();
     await mongoose.connect(process.env.MONGO_URI, {
       autoIndex: false,
       autoCreate: false,
