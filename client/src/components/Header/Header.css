@@ -75,7 +75,7 @@
   font-size: 16px;
   font-weight: 400;
   padding: 6px 0;
-  transition: color 0.2s ease;
+  transition: color 0.45s ease;
 }
 
 .nav-links a::after {
@@ -86,7 +86,7 @@
   width: 0;
   height: 2px;
   background-color: #5A6D57;
-  transition: width 0.25s ease;
+  transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .nav-links a:hover::after,
@@ -119,9 +119,12 @@
   text-decoration: none;
   padding: 4px;
   position: relative;
+  transition: color 0.4s ease;
 }
 
-.nav-icons a.active {
+.nav-icons a.active,
+.nav-icons button:hover,
+.nav-icons a:hover {
   color: #5A6D57;
 }
 
@@ -146,7 +149,6 @@
   justify-content: center;
 }
 
-/* Search Bar */
 .header-search-bar {
   position: relative;
   z-index: 302;
@@ -159,6 +161,7 @@
   background: #ffffff;
   border-top: 1px solid #F0F0F0;
   box-sizing: border-box;
+  animation: megaMenuSlideIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .header-search-bar input {
@@ -180,9 +183,9 @@
   font-family: 'Montserrat', sans-serif;
   font-size: 14px;
   cursor: pointer;
+  transition: background-color 0.4s ease;
 }
 
-/* Desktop Mega Menu */
 .mega-backdrop {
   position: absolute;
   left: 0;
@@ -193,6 +196,7 @@
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 299;
+  animation: backdropFadeIn 0.45s ease forwards;
 }
 
 .mega-menu {
@@ -206,6 +210,27 @@
   padding: 36px 0 48px;
   z-index: 301;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.08);
+  animation: megaMenuSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes backdropFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes megaMenuSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .mega-container {
@@ -256,7 +281,7 @@
   text-decoration: none;
   font-size: 15px;
   color: #404040;
-  transition: color 0.2s;
+  transition: color 0.4s ease;
 }
 
 .mega-col a:hover {
@@ -268,16 +293,10 @@
   gap: 24px;
 }
 
-.mega-images.two-cards .mega-card {
-  width: 260px;
-}
-
-.mega-images.three-cards .mega-card {
-  width: 215px;
-}
-
+.mega-images.two-cards .mega-card,
+.mega-images.three-cards .mega-card,
 .mega-images.sustain-cards .mega-card {
-  width: 340px;
+  width: min-content;
 }
 
 .mega-card {
@@ -287,32 +306,31 @@
   color: #202020;
 }
 
-.mega-card img {
-  width: 100%;
-  height: 360px;
-  object-fit: cover;
-  object-position: top center;
-  background: #F4F4F2;
-  display: block;
-}
-
+.mega-card img,
 .mega-card.square-card img {
-  height: 340px;
+  height: 360px;
+  width: auto;
+  display: block;
 }
 
 .mega-card span {
   margin-top: 12px;
   font-size: 15px;
   color: #202020;
+  transition: color 0.4s ease;
 }
 
-/* Mobile Hamburger Menu */
+.mega-card:hover span {
+  color: #5A6D57;
+}
+
 .mobile-drawer-overlay {
   position: fixed;
   inset: 0;
   background: rgba(12, 12, 12, 0.45);
   z-index: 400;
   display: flex;
+  animation: backdropFadeIn 0.4s ease forwards;
 }
 
 .mobile-drawer {
@@ -440,7 +458,6 @@
   grid-column: 1 / -1;
 }
 
-/* Responsive Breakpoints */
 @media (max-width: 1180px) {
   .navbar,
   .mega-container,
@@ -453,12 +470,9 @@
     gap: 24px;
   }
 
-  .mega-images.three-cards .mega-card {
-    width: 175px;
-  }
-
-  .mega-images.two-cards .mega-card {
-    width: 210px;
+  .mega-card img,
+  .mega-card.square-card img {
+    height: 290px;
   }
 }
 

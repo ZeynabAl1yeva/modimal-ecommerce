@@ -1,0 +1,133 @@
+.mat-page {
+    width: 100%;
+    color: #0c0c0c;
+    padding-bottom: 84px;
+  }
+  
+  .mat-container {
+    max-width: 1224px;
+    margin: 0 auto;
+    padding: 24px 36px 0;
+    box-sizing: border-box;
+  }
+  
+  .mat-page-title {
+    margin: 0 0 24px;
+    font-size: 30px;
+    font-weight: 600;
+    color: #0c0c0c;
+  }
+  
+  .mat-intro {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 52px;
+  }
+  
+  .mat-intro p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #202020;
+  }
+  
+  .mat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 56px;
+  }
+  
+  .mat-row {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 48px;
+    align-items: center;
+  }
+  
+  .mat-row.is-reversed {
+    grid-template-columns: 1fr 440px;
+  }
+  
+  .mat-row.is-reversed .mat-media {
+    order: 2;
+  }
+  
+  .mat-row.is-reversed .mat-content {
+    order: 1;
+  }
+  
+  .mat-media {
+    width: 100%;
+    aspect-ratio: 1.05 / 1;
+    overflow: hidden;
+    background-color: #f2f2f0;
+  }
+  
+  .mat-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  
+  .mat-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  
+  .mat-content h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    color: #0c0c0c;
+  }
+  
+  .mat-content p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.85;
+    color: #202020;
+  }
+  
+  .mat-footer-notes {
+    margin-top: 64px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  
+  .mat-footer-notes p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.8;
+    color: #202020;
+  }
+  
+  .mat-inline-link {
+    color: #748c70;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  
+  .mat-inline-link:hover {
+    text-decoration: underline;
+  }
+  
+  @media (max-width: 900px) {
+    .mat-container {
+      padding: 20px 20px 0;
+    }
+  
+    .mat-row,
+    .mat-row.is-reversed {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+  
+    .mat-row.is-reversed .mat-media,
+    .mat-row.is-reversed .mat-content {
+      order: unset;
+    }
+  }

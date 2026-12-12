@@ -70,15 +70,13 @@ const AuthPage = () => {
         const fullName = `${firstName} ${lastName}`.trim();
         const payload = {
           name: fullName,
-          email,
+          email: email.trim(),
           password,
         };
 
-        const res = await api.post('/auth/register', payload);
-        const session = extractSession(res.data, email, fullName);
-        loginSuccess(session);
-        sessionStorage.setItem('modimal_show_welcome', 'true');
-        navigate('/', { replace: true });
+        await api.post('/auth/register', payload);
+        setVerifyModalEmail(email.trim());
+        setPassword('');
       }
     } catch (err) {
       const serverMsg =
@@ -91,21 +89,28 @@ const AuthPage = () => {
       setSubmitting(false);
     }
   };
-  
+
   const handleCloseVerifyModal = () => {
     setVerifyModalEmail('');
-    navigate('/profile', { replace: true });
+    setMode('login');
+    setError('');
+    setShowPassword(false);
+  };
+
+  const handleChangeEmailFromModal = () => {
+    setVerifyModalEmail('');
+    setMode('register');
+    setError('');
+    setShowPassword(false);
   };
 
   return (
     <div className="auth-page">
       <div className="auth-split-container">
-        {/* Sol Statik Şəkil */}
         <div className="auth-image-side">
           <img src={authModelImg} alt="Modimal Collection" />
         </div>
 
-        {/* Sağ Form Sütunu */}
         <div className="auth-form-side">
           <div className="auth-form-box">
             <h1>{mode === 'login' ? 'Log In' : 'Create Account'}</h1>
@@ -225,7 +230,6 @@ const AuthPage = () => {
         </div>
       </div>
 
-      {/* Verify Your Email Address Modal */}
       {verifyModalEmail && (
         <div className="auth-modal-backdrop" onClick={handleCloseVerifyModal}>
           <div className="auth-modal-card" onClick={(e) => e.stopPropagation()}>
@@ -246,7 +250,7 @@ const AuthPage = () => {
             </p>
 
             <p className="auth-modal-subdesc">
-              <button type="button" onClick={handleCloseVerifyModal}>
+              <button type="button" onClick={handleChangeEmailFromModal}>
                 Click Here
               </button>{' '}
               If You Did Not Receive An Email Or Would Like To Change The Email Address You

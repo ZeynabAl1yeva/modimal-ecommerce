@@ -13,6 +13,45 @@ import './ProductsPage.css';
 const ITEMS_PER_PAGE = 9;
 const imageStatusCache = new Map();
 
+const COLOR_HEX_FALLBACK = {
+  black: '#0c0c0c',
+  white: '#ffffff',
+  navy: '#1e2a44',
+  blue: '#4a77a8',
+  red: '#b83a2d',
+  green: '#5a6d57',
+  olive: '#6b705c',
+  beige: '#d8cfc4',
+  cream: '#f5f0e6',
+  natural: '#e5dec9',
+  'royal natural': '#d8cfc4',
+  'mocha taupe': '#9e8b7e',
+  wine: '#722f37',
+  brown: '#6f4e37',
+  grey: '#8e8e8e',
+  gray: '#8e8e8e',
+  pink: '#e2a9b3',
+  purple: '#7d5ba6',
+  yellow: '#e3c565',
+  orange: '#d97b38',
+};
+
+const normalizeColorName = (val) =>
+  String(val || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ');
+
+const normalizeHex = (val) => {
+  const s = String(val || '').trim().toLowerCase();
+  if (!s) return '';
+  if (/^#[0-9a-f]{3}$/.test(s)) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+  }
+  return s;
+};
+
 const checkSingleUrl = (url) => {
   if (!url) return Promise.resolve(false);
   if (imageStatusCache.has(url)) return Promise.resolve(imageStatusCache.get(url));
@@ -40,6 +79,81 @@ const hasWorkingImage = async (images = []) => {
   return false;
 };
 
+const getAllProductColors = (product, facetColors = []) => {
+  const byHex = new Map();
+  const byName = new Map();
+
+  const addColor = (rawKey, name, hex) => {
+    const cleanName = normalizeColorName(name || rawKey);
+    if (!cleanName) return;
+
+    const facetMatch = facetColors.find(
+      (f) =>
+        normalizeColorName(f.slug) === cleanName ||
+        normalizeColorName(f.name) === cleanName
+    );
+
+    const resolvedHex = normalizeHex(
+      hex || facetMatch?.hex || COLOR_HEX_FALLBACK[cleanName] || ''
+    );
+
+    const isPlaceholderName = /^first[-_ ]?color$/i.test(String(name || rawKey).trim());
+    const displayName =
+      name && !isPlaceholderName
+        ? String(name).trim()
+        : facetMatch?.name || String(name || rawKey).trim();
+
+    if (resolvedHex) {
+      const existing = byHex.get(resolvedHex);
+      if (!existing || /^first[-_ ]?color$/i.test(existing.name)) {
+        byHex.set(resolvedHex, {
+          key: resolvedHex,
+          name: displayName,
+          hex: resolvedHex,
+        });
+      }
+      return;
+    }
+
+    if (!byName.has(cleanName)) {
+      byName.set(cleanName, {
+        key: cleanName,
+        name: displayName,
+        hex: '#808080',
+      });
+    }
+  };
+
+  (product.colorVariants || []).forEach((v) => {
+    addColor(v.slug || v.name, v.name, v.hex);
+  });
+
+  (product.colorOptions || []).forEach((c) => {
+    if (typeof c === 'string') {
+      addColor(c, c, null);
+    } else if (c) {
+      addColor(c.slug || c.name, c.name, c.hex);
+    }
+  });
+
+  (product.colors || []).forEach((c) => {
+    if (typeof c === 'string') {
+      addColor(c, c, null);
+    } else if (c) {
+      addColor(c.slug || c.name, c.name, c.hex);
+    }
+  });
+
+  const combined = [...byHex.values()];
+  for (const item of byName.values()) {
+    if (!combined.some((c) => normalizeColorName(c.name) === item.key)) {
+      combined.push(item);
+    }
+  }
+
+  return combined;
+};
+
 const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const [allValidCatalog, setAllValidCatalog] = useState([]);
@@ -62,7 +176,6 @@ const ProductsPage = () => {
   const selectedColors = color ? color.split(',') : [];
   const selectedSizes = size ? size.split(',') : [];
 
-  // Bütün işlək şəkilli məhsulları bir dəfə yükləyirik
   useEffect(() => {
     let isCancelled = false;
     setLoading(true);
@@ -113,7 +226,6 @@ const ProductsPage = () => {
     };
   }, []);
 
-  // Filtrlərə uyğun məhsulları seçirik
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
 
@@ -151,7 +263,6 @@ const ProductsPage = () => {
     return sorted;
   }, [allValidCatalog, category, collection, selectedColors, selectedSizes, inStock, onSale, search, sort]);
 
-  // Sol tərəfdəki sayları da real işlək məhsullara görə dəqiq hesablayırıq
   const facets = useMemo(() => {
     if (!rawFacets) return null;
 
@@ -362,7 +473,7 @@ const ProductsPage = () => {
       )}
 
       <div className="filter-group">
-        <h4>Availability & Sale</h4>
+        <h4>Availability &amp; Sale</h4>
         <ul>
           <li>
             <label>
@@ -448,6 +559,8 @@ const ProductsPage = () => {
             <div className="catalog-grid">
               {paginatedProducts.map((product) => {
                 const liked = isWishlisted(product._id);
+                const allColors = getAllProductColors(product, rawFacets?.colors || []);
+
                 return (
                   <article className="product-card" key={product._id}>
                     <div className="product-image-wrap">
@@ -477,16 +590,18 @@ const ProductsPage = () => {
                       <Price item={product} />
                     </div>
 
-                    <div className="product-colors">
-                      {(product.colorOptions || []).map((c) => (
-                        <span
-                          key={c.name}
-                          className="color-dot"
-                          style={{ backgroundColor: c.hex || '#808080' }}
-                          title={c.name}
-                        />
-                      ))}
-                    </div>
+                    {allColors.length > 0 && (
+                      <div className="product-colors">
+                        {allColors.map((c) => (
+                          <span
+                            key={c.key}
+                            className="color-dot"
+                            style={{ backgroundColor: c.hex }}
+                            title={c.name}
+                          />
+                        ))}
+                      </div>
+                    )}
                   </article>
                 );
               })}

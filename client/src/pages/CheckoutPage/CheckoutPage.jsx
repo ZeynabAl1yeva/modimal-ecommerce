@@ -14,18 +14,18 @@ import {
 } from 'react-icons/fi';
 import { FaCcAmex, FaCcVisa, FaCcMastercard, FaPaypal } from 'react-icons/fa';
 import { useStore } from '../../context/StoreContext';
-import SafeImage from '../../components/Common/SafeImage';
+import { getImageUrl } from '../../utils/imageUrl';
 import logoImg from '../../assets/Logo.png';
 import './CheckoutPage.css';
+
+const FALLBACK_PRODUCT_IMG = '/images/beja-shirt-jacket-white-1.jpg';
 
 const CheckoutPage = () => {
   const { cart, user, removeFromCart, clearCart } = useStore();
   const navigate = useNavigate();
 
-  // 'info' | 'shipping' | 'payment'
   const [step, setStep] = useState('info');
 
-  // Contact & Shipping Form
   const [email, setEmail] = useState(user?.email || '');
   const [newsletter, setNewsletter] = useState(false);
   const [country, setCountry] = useState('');
@@ -39,11 +39,9 @@ const CheckoutPage = () => {
   const [phone, setPhone] = useState('');
   const [saveInfo, setSaveInfo] = useState(false);
 
-  // Shipping Options
   const [expectedDate, setExpectedDate] = useState('Monday, August 14');
   const [guaranteedOption, setGuaranteedOption] = useState('');
 
-  // Billing & Payment
   const [sameBilling, setSameBilling] = useState(true);
   const [altBilling, setAltBilling] = useState(false);
   const [billName, setBillName] = useState('');
@@ -83,8 +81,13 @@ const CheckoutPage = () => {
     e.preventDefault();
     const cleanCard = cardNumber.replace(/\s+/g, '');
 
-    // Kart nömrəsi ən azı 12 rəqəm deyilsə və ya 0000 ilə bitirsə Payment Failed səhifəsinə yönləndirir
-    if (cleanCard.length < 12 || cleanCard.endsWith('0000') || !expiryMonth || !expiryYear || securityCode.length < 3) {
+    if (
+      cleanCard.length < 12 ||
+      cleanCard.endsWith('0000') ||
+      !expiryMonth ||
+      !expiryYear ||
+      securityCode.length < 3
+    ) {
       navigate('/payment-failed');
       return;
     }
@@ -98,7 +101,6 @@ const CheckoutPage = () => {
   return (
     <div className="checkout-page">
       <div className={`checkout-layout ${step === 'payment' ? 'payment-layout' : ''}`}>
-        {/* Sol Sütun */}
         <div className="checkout-left-col">
           <Link to="/" className="checkout-logo">
             <img src={logoImg} alt="Modimal" />
@@ -132,7 +134,6 @@ const CheckoutPage = () => {
             </button>
           </nav>
 
-          {/* ADDIM 1: INFO */}
           {step === 'info' && (
             <form onSubmit={handleInfoSubmit} className="checkout-form-section">
               <div className="checkout-section-head">
@@ -276,7 +277,6 @@ const CheckoutPage = () => {
             </form>
           )}
 
-          {/* ADDIM 2: SHIPPING */}
           {step === 'shipping' && (
             <form onSubmit={handleShippingSubmit} className="checkout-form-section">
               <div className="shipping-review-box">
@@ -379,7 +379,6 @@ const CheckoutPage = () => {
             </form>
           )}
 
-          {/* ADDIM 3: PAYMENT (SOL TƏRƏF - BILLING ADDRESS) */}
           {step === 'payment' && (
             <div className="billing-section">
               <h2 className="payment-col-heading">Billing Address</h2>
@@ -488,7 +487,6 @@ const CheckoutPage = () => {
           )}
         </div>
 
-        {/* Sağ Sütun: Info & Shipping-də Your Cart | Payment-də Payment Form */}
         {step !== 'payment' ? (
           <aside className="checkout-right-cart">
             <h2>Your Cart</h2>
@@ -497,10 +495,24 @@ const CheckoutPage = () => {
               {cart.map((item, idx) => {
                 const key = item.key || `${item.productId || item.bundleId}-${item.size || ''}-${idx}`;
                 const exactItemTotal = (Number(item.price) * Number(item.quantity)).toFixed(2);
+                const rawImg =
+                  item.image ||
+                  item.images?.[0] ||
+                  item.product?.images?.[0] ||
+                  item.product?.image ||
+                  FALLBACK_PRODUCT_IMG;
+
                 return (
                   <div className="cart-drawer-item" key={key}>
                     <div className="cart-drawer-img-box">
-                      <SafeImage path={item.image} alt={item.name} />
+                      <img
+                        src={getImageUrl(rawImg)}
+                        alt={item.name}
+                        onError={(e) => {
+                          e.currentTarget.onerror = null;
+                          e.currentTarget.src = getImageUrl(FALLBACK_PRODUCT_IMG);
+                        }}
+                      />
                       <span className="cart-drawer-qty-badge">{item.quantity}</span>
                     </div>
 
