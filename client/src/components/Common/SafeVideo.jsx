@@ -1,36 +1,21 @@
 import { useState } from 'react';
 import { getVideoUrl } from '../../utils/videoUrl';
 
-const SafeVideo = ({
-  path,
-  poster,
-  className = '',
-  controls = true,
-  autoPlay = false,
-  muted = false,
-  loop = false,
-  ariaLabel = 'Product video',
-}) => {
-  const [failedPath, setFailedPath] = useState(null);
-  const src = getVideoUrl(path);
+export default function SafeVideo({ src, poster, className = '' }) {
+  const [failed, setFailed] = useState(false);
+  const resolvedSrc = getVideoUrl(src);
 
-  if (!src || failedPath === path) return null;
+  if (!resolvedSrc || failed) return null;
 
   return (
     <video
-      src={src}
+      src={resolvedSrc}
       poster={poster}
       className={className}
-      controls={controls}
-      autoPlay={autoPlay}
-      muted={muted}
-      loop={loop}
+      controls
       playsInline
       preload="metadata"
-      aria-label={ariaLabel}
-      onError={() => setFailedPath(path)}
+      onError={() => setFailed(true)}
     />
   );
-};
-
-export default SafeVideo;
+}

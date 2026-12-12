@@ -3,27 +3,21 @@ export function getVideoUrl(path) {
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   if (!path.startsWith('/videos/') || !/\.mp4$/i.test(path)) return null;
 
-  const baseUrl =
+  const rawBase =
     import.meta.env.VITE_MEDIA_URL ||
     import.meta.env.VITE_IMAGE_URL ||
+    import.meta.env.VITE_API_URL ||
     'http://localhost:5000';
+  const baseUrl = rawBase.replace(/\/api\/?$/, '');
+
   return new URL(path, baseUrl).href;
 }
 
-export function getProductVideos(item, activeColorSlug) {
-  if (!item || typeof item !== 'object') return [];
+export function getProductVideos(product, activeVariant) {
+  if (!product || typeof product !== 'object') return [];
 
-  const directVideos = Array.isArray(item.videos) ? item.videos.filter(Boolean) : [];
-  if (directVideos.length > 0) {
-    return [...new Set(directVideos)];
-  }
+  const variantVideos = Array.isArray(activeVariant?.videos) ? activeVariant.videos : [];
+  const productVideos = Array.isArray(product.videos) ? product.videos : [];
 
-  if (activeColorSlug && Array.isArray(item.colorVariants)) {
-    const matchedVariant = item.colorVariants.find((v) => v.slug === activeColorSlug);
-    if (Array.isArray(matchedVariant?.videos) && matchedVariant.videos.length > 0) {
-      return [...new Set(matchedVariant.videos.filter(Boolean))];
-    }
-  }
-
-  return [];
+  return [...new Set([...variantVideos, ...productVideos].filter(Boolean))];
 }

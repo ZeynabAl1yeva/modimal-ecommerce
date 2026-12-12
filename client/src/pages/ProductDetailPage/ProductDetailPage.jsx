@@ -1,275 +1,221 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { FiHeart, FiTruck, FiPlus, FiMinus, FiChevronRight } from 'react-icons/fi';
-import { FaHeart } from 'react-icons/fa';
-import api from '../../services/api';
-import { useStore } from '../../context/StoreContext';
-import Breadcrumb from '../../components/Common/Breadcrumb/Breadcrumb';
-import SafeImage from '../../components/Common/SafeImage';
-import SafeVideo from '../../components/Common/SafeVideo';
-import Price from '../../components/Common/Price';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import './ProductDetailPage.css';
 
-const ProductDetailPage = () => {
+const API_BASE = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/api\/?$/, '');
+const MEDIA_BASE = (
+  import.meta.env.VITE_MEDIA_URL ||
+  import.meta.env.VITE_IMAGE_URL ||
+  API_BASE
+).replace(/\/api\/?$/, '');
+
+function resolveImageUrl(path) {
+  if (!path || typeof path !== 'string') return '';
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  return `${MEDIA_BASE}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+function resolveVideoUrl(path) {
+  if (!path || typeof path !== 'string') return null;
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  if (!path.startsWith('/videos/') || !/\.mp4$/i.test(path)) return null;
+  return `${MEDIA_BASE}${path}`;
+}
+
+function getProductVideos(product, activeVariant) {
+  if (!product || typeof product !== 'object') return [];
+  const variantVideos = Array.isArray(activeVariant?.videos) ? activeVariant.videos : [];
+  const productVideos = Array.isArray(product.videos) ? product.videos : [];
+  return [...new Set([...variantVideos, ...productVideos].filter(Boolean))];
+}
+
+function ProductVideoItem({ src, poster }) {
+  const [failed, setFailed] = useState(false);
+  const resolvedSrc = resolveVideoUrl(src);
+
+  if (!resolvedSrc || failed) return null;
+
+  return (
+    <video
+      src={resolvedSrc}
+      poster={poster}
+      className="product-detail-video"
+      controls
+      playsInline
+      preload="metadata"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export default function ProductDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+
   const [product, setProduct] = useState(null);
-  const [activeBundle, setActiveBundle] = useState(null);
-  const [relatedProducts, setRelatedProducts] = useState([]);
-  const [brokenRelatedIds, setBrokenRelatedIds] = useState({});
-  const [activeImg, setActiveImg] = useState(0);
-  const [selectedSize, setSelectedSize] = useState('');
-  const [openSection, setOpenSection] = useState('fabric');
-  const [bundleSizes, setBundleSizes] = useState({});
-  const [bundleStartIdx, setBundleStartIdx] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  const { addToCart, toggleWishlist, isWishlisted } = useStore();
+  const [selectedColor, setSelectedColor] = useState('');
+  const [selectedSize, setSelectedSize] = useState('');
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [openAccordion, setOpenAccordion] = useState('fitting');
+  const [wishlisted, setWishlisted] = useState(false);
+  const [bagMessage, setBagMessage] = useState('');
 
   useEffect(() => {
-    setLoading(true);
-    setError('');
-    setActiveImg(0);
-    setSelectedSize('');
-    setBundleSizes({});
-    setBundleStartIdx(0);
-    setBrokenRelatedIds({});
+    let ignore = false;
 
-    api
-      .get(`/products/${id}`)
-      .then(async (res) => {
-        const data = res.data.data;
-        setProduct(data);
+    async function fetchProduct() {
+      setLoading(true);
+      setError('');
+      setActiveImageIndex(0);
+      setSelectedSize('');
+      setBagMessage('');
 
-        if (data.sizes?.length === 1) {
-          setSelectedSize(data.sizes[0]);
+      try {
+        const response = await fetch(`${API_BASE}/api/products/${id}`);
+        const json = await response.json();
+
+        if (!response.ok || !json?.data) {
+          throw new Error(json?.message || 'Məhsul tapılmadı');
         }
 
-        // Oxşar məhsulları çəkirik
-        let others = [];
-        if (data.category) {
-          try {
-            const relRes = await api.get('/products', {
-              params: { category: data.category, limit: 6 },
-            });
-            others = (relRes.data.data || []).filter((item) => item._id !== data._id);
-            setRelatedProducts(others);
-          } catch {
-            setRelatedProducts([]);
-          }
+        if (!ignore) {
+          setProduct(json.data);
+          setSelectedColor(
+            json.data.defaultColor || json.data.colorVariants?.[0]?.slug || ''
+          );
         }
-
-        // Bundle təyini: əvvəl məhsulun öz bundle-ı, yoxdursa ümumi /bundles, o da yoxdursa uyğun cütlük
-        let chosenBundle = data.bundles?.[0] || null;
-
-        if (!chosenBundle) {
-          try {
-            const bRes = await api.get('/bundles', { params: { page: 1, limit: 5 } });
-            const allBundles = bRes.data.data || [];
-            if (allBundles.length > 0) {
-              const firstBundle = allBundles[0];
-              if (firstBundle.products?.length >= 2) {
-                chosenBundle = firstBundle;
-              } else if (firstBundle._id) {
-                const detailB = await api.get(`/bundles/${firstBundle._id}`);
-                chosenBundle = detailB.data.data || firstBundle;
-              }
-            }
-          } catch {
-            // ignore bundle fetch error
-          }
+      } catch (err) {
+        if (!ignore) {
+          setError(err.message || 'Xəta baş verdi');
         }
-
-        // Əgər bazada hazır bundle yoxdursa və ya məhsulları tam deyilsə, cari məhsul + uyğun məhsuldan bundle qururuq
-        if (!chosenBundle || !(chosenBundle.products?.length >= 2)) {
-          let partner = others[0];
-          if (!partner) {
-            try {
-              const fallbackRes = await api.get('/products', { params: { page: 1, limit: 4 } });
-              partner = (fallbackRes.data.data || []).find((p) => p._id !== data._id);
-            } catch {
-              // ignore
-            }
-          }
-
-          if (partner) {
-            const p1Orig = Number(data.price) || 160;
-            const p1Sale = Number(data.finalPrice ?? data.price) || p1Orig;
-            const p2Orig = Number(partner.price) || 160;
-            const p2Sale = Number(partner.finalPrice ?? partner.price) || p2Orig;
-
-            const totalOrig = +(p1Orig + p2Orig).toFixed(2);
-            const totalDiscounted = +((p1Sale + p2Sale) * 0.95).toFixed(2);
-
-            chosenBundle = {
-              _id: `virtual-bundle-${data._id}-${partner._id}`,
-              isVirtual: true,
-              name: `${data.name} + ${partner.name} Set`,
-              price: totalOrig,
-              finalPrice: totalDiscounted,
-              inStock: data.inStock && partner.inStock,
-              images: [data.images?.[0], partner.images?.[0]].filter(Boolean),
-              products: [
-                {
-                  productId: data._id,
-                  quantity: 1,
-                  product: {
-                    ...data,
-                    price: p1Orig,
-                    finalPrice: +(p1Sale * 0.95).toFixed(2),
-                  },
-                },
-                {
-                  productId: partner._id,
-                  quantity: 1,
-                  product: {
-                    ...partner,
-                    price: p2Orig,
-                    finalPrice: +(p2Sale * 0.95).toFixed(2),
-                  },
-                },
-              ],
-            };
-          }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
         }
-
-        setActiveBundle(chosenBundle);
-
-        if (chosenBundle?.products) {
-          const initialSizes = {};
-          chosenBundle.products.forEach((entry, idx) => {
-            const pSizes = entry.product?.sizes?.length ? entry.product.sizes : ['S/M', 'M/L'];
-            initialSizes[entry.productId || idx] = pSizes[0];
-          });
-          setBundleSizes(initialSizes);
-        }
-      })
-      .catch((err) => setError(err.response?.data?.message || 'Product not found'))
-      .finally(() => setLoading(false));
-  }, [id]);
-
-  if (loading) return <div className="detail-status">Loading product...</div>;
-  if (error || !product) return <div className="detail-status">{error || 'Product not found'}</div>;
-
-  const liked = isWishlisted(product._id);
-  const hasSizes = product.sizes?.length > 0;
-  const canAdd = product.inStock && product.stockQuantity > 0 && (!hasSizes || selectedSize);
-  const visibleRelated = relatedProducts.filter((item) => !brokenRelatedIds[item._id]).slice(0, 3);
-  const productVideos = Array.isArray(product.videos) ? product.videos.filter(Boolean) : [];
-
-  const handleAddToCart = () => {
-    if (!canAdd) return;
-    addToCart({
-      type: 'product',
-      productId: product._id,
-      name: product.name,
-      price: product.finalPrice ?? product.price,
-      image: product.images?.[0],
-      size: selectedSize || undefined,
-      quantity: 1,
-    });
-  };
-
-  const handleAddBundleToCart = () => {
-    if (!activeBundle || !activeBundle.inStock) return;
-
-    if (activeBundle.isVirtual) {
-      (activeBundle.products || []).forEach((entry, idx) => {
-        const itemProd = entry.product;
-        if (!itemProd) return;
-        const itemKey = entry.productId || idx;
-        addToCart({
-          type: 'product',
-          productId: itemProd._id,
-          name: itemProd.name,
-          price: itemProd.finalPrice ?? itemProd.price,
-          image: itemProd.images?.[0],
-          size: bundleSizes[itemKey] || itemProd.sizes?.[0] || undefined,
-          quantity: 1,
-        });
-      });
-      return;
+      }
     }
 
-    addToCart({
-      type: 'bundle',
-      bundleId: activeBundle._id,
-      name: activeBundle.name,
-      price: activeBundle.finalPrice ?? activeBundle.price,
-      image: activeBundle.images?.[0] || product.images?.[0],
-      sizes: bundleSizes,
-      quantity: 1,
-    });
+    fetchProduct();
+    return () => {
+      ignore = true;
+    };
+  }, [id]);
+
+  if (loading) {
+    return <div className="product-page-status">Loading...</div>;
+  }
+
+  if (error || !product) {
+    return <div className="product-page-status">{error || 'Product not found'}</div>;
+  }
+
+  const activeVariant =
+    product.colorVariants?.find((variant) => variant.slug === selectedColor) ||
+    product.colorVariants?.[0] ||
+    null;
+
+  const rawImages = activeVariant?.images?.length
+    ? activeVariant.images
+    : product.images?.length
+      ? product.images
+      : product.productImages || [];
+
+  const galleryImages = rawImages.map(resolveImageUrl).filter(Boolean);
+  const mainImageUrl = galleryImages[activeImageIndex] || galleryImages[0] || '';
+  const productVideos = getProductVideos(product, activeVariant);
+
+  const displayPrice = activeVariant?.finalPrice ?? product.finalPrice ?? product.price;
+  const originalPrice = activeVariant?.price ?? product.price;
+  const hasDiscount =
+    Boolean(activeVariant?.discountEnabled ?? product.discountEnabled) &&
+    displayPrice < originalPrice;
+
+  const handleColorSelect = (variant) => {
+    if (variant.productId && variant.productId !== product._id) {
+      navigate(`/products/${variant.productId}`);
+      return;
+    }
+    setSelectedColor(variant.slug);
+    setActiveImageIndex(0);
+  };
+
+  const handleAddToBag = () => {
+    if (!product.inStock) return;
+    if (product.sizes?.length && !selectedSize) {
+      setBagMessage('Please select a size');
+      return;
+    }
+    setBagMessage('Added to bag');
   };
 
   const toggleAccordion = (key) => {
-    setOpenSection((prev) => (prev === key ? '' : key));
+    setOpenAccordion((prev) => (prev === key ? '' : key));
   };
 
-  const bundleProducts = activeBundle?.products || [];
-  const visibleBundleItems = bundleProducts.slice(bundleStartIdx, bundleStartIdx + 2);
-  const hasMoreBundleItems = bundleProducts.length > 2;
-
-  const handleNextBundleSlide = () => {
-    setBundleStartIdx((prev) => (prev + 2 >= bundleProducts.length ? 0 : prev + 1));
-  };
+  const accordions = [
+    { key: 'fitting', title: 'Fitting', content: product.fitting },
+    { key: 'care', title: 'Fabric & Care', content: product.careInstructions },
+    {
+      key: 'details',
+      title: 'Product Details',
+      content: product.productDetailsDescription || product.productDetails?.join('\n'),
+    },
+    { key: 'shipping', title: 'Shipping & Returns', content: product.shippingAndReturns },
+  ].filter((item) => item.content);
 
   return (
-    <div className="product-detail-page">
-      <Breadcrumb
-        items={[
-          product.category
-            ? {
-                label: product.category.replace(/-/g, ' '),
-                to: `/products?category=${product.category}`,
-              }
-            : { label: 'Collection', to: '/products' },
-          { label: product.name },
-        ]}
-      />
+    <main className="product-detail-page">
+      <nav className="product-breadcrumb" aria-label="Breadcrumb">
+        <Link to="/">Home</Link>
+        <span>/</span>
+        {product.category && (
+          <>
+            <Link to={`/collection?category=${product.category}`}>
+              {product.category.replace(/-/g, ' ')}
+            </Link>
+            <span>/</span>
+          </>
+        )}
+        <span>{product.name}</span>
+      </nav>
 
-      <div className="detail-top-grid">
-        <div className="detail-gallery">
-          <div className="detail-thumbs">
-            {(product.images || []).map((img, idx) => (
-              <button
-                type="button"
-                key={`${img}-${idx}`}
-                className={`thumb-btn ${activeImg === idx ? 'active' : ''}`}
-                onClick={() => setActiveImg(idx)}
-              >
-                <SafeImage path={img} alt={`${product.name} ${idx + 1}`} />
-              </button>
-            ))}
-          </div>
+      <section className="product-detail-layout">
+        <div className="product-gallery">
+          {galleryImages.length > 1 && (
+            <div className="product-thumbnails">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  type="button"
+                  className={`product-thumb-btn ${idx === activeImageIndex ? 'is-active' : ''}`}
+                  onClick={() => setActiveImageIndex(idx)}
+                >
+                  <img src={imgUrl} alt={`${product.name} ${idx + 1}`} />
+                </button>
+              ))}
+            </div>
+          )}
 
-          <div className="detail-main-img">
-            <SafeImage
-              path={product.images?.[activeImg]}
-              fallbacks={product.images}
-              alt={product.name}
-            />
-            {(product.images || []).length > 1 && (
-              <div className="mobile-gallery-dots">
-                {product.images.map((_, idx) => (
-                  <button
-                    type="button"
-                    key={idx}
-                    className={activeImg === idx ? 'active' : ''}
-                    onClick={() => setActiveImg(idx)}
-                  />
-                ))}
+          <div className="product-main-column">
+            {mainImageUrl && (
+              <div className="product-main-image-wrap">
+                <img
+                  src={mainImageUrl}
+                  alt={product.name}
+                  className="product-main-image"
+                />
               </div>
             )}
 
             {productVideos.length > 0 && (
-              <div className="product-videos-list">
-                {productVideos.map((vidPath, vIdx) => (
-                  <SafeVideo
-                    key={`${vidPath}-${vIdx}`}
-                    path={vidPath}
-                    className="detail-product-video"
-                    ariaLabel={`${product.name} video ${vIdx + 1}`}
+              <div className="product-videos">
+                {productVideos.map((videoPath) => (
+                  <ProductVideoItem
+                    key={videoPath}
+                    src={videoPath}
+                    poster={mainImageUrl}
                   />
                 ))}
               </div>
@@ -277,54 +223,59 @@ const ProductDetailPage = () => {
           </div>
         </div>
 
-        <div className="detail-info">
-          <div className="detail-title-row">
+        <div className="product-info-column">
+          <div className="product-title-row">
             <h1>{product.name}</h1>
-            <Price item={product} />
+            <div className="product-price-box">
+              {hasDiscount && (
+                <span className="product-original-price">${originalPrice}</span>
+              )}
+              <span className="product-final-price">${displayPrice}</span>
+            </div>
           </div>
 
-          <p className="detail-desc">{product.description}</p>
+          {product.description && (
+            <p className="product-description">{product.description}</p>
+          )}
 
           {product.colorVariants?.length > 0 && (
-            <div className="detail-section">
-              <span className="detail-label">Colors</span>
-              <div className="variant-swatches">
-                {product.colorVariants.map((variant) =>
-                  variant.productId ? (
-                    <Link
-                      key={variant.slug}
-                      to={`/products/${variant.productId}`}
-                      className={`variant-dot ${variant.productId === product._id ? 'active' : ''}`}
-                      style={{ backgroundColor: variant.hex || '#808080' }}
-                      title={variant.name}
-                    />
-                  ) : (
-                    <span
-                      key={variant.slug}
-                      className="variant-dot"
-                      style={{ backgroundColor: variant.hex || '#808080' }}
-                      title={variant.name}
-                    />
-                  )
-                )}
+            <div className="product-colors">
+              <span className="product-field-label">Colors</span>
+              <div className="product-color-swatches">
+                {product.colorVariants.map((variant) => (
+                  <button
+                    key={variant.slug}
+                    type="button"
+                    title={variant.name}
+                    aria-label={variant.name}
+                    className={`color-swatch ${
+                      (activeVariant?.slug || selectedColor) === variant.slug ? 'is-selected' : ''
+                    }`}
+                    style={{ backgroundColor: variant.hex || '#000000' }}
+                    onClick={() => handleColorSelect(variant)}
+                  />
+                ))}
               </div>
             </div>
           )}
 
-          {hasSizes && (
-            <div className="detail-section">
-              <div className="size-header-row">
-                <span className="size-guide-label">Size Guide</span>
+          {product.sizes?.length > 0 && (
+            <div className="product-sizes">
+              <div className="product-size-header">
+                <span className="product-size-guide">Size Guide</span>
               </div>
               <select
-                className="detail-size-select"
                 value={selectedSize}
-                onChange={(e) => setSelectedSize(e.target.value)}
+                onChange={(e) => {
+                  setSelectedSize(e.target.value);
+                  setBagMessage('');
+                }}
+                className="product-size-select"
               >
                 <option value="">Size</option>
-                {product.sizes.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
+                {product.sizes.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
                   </option>
                 ))}
               </select>
@@ -333,276 +284,70 @@ const ProductDetailPage = () => {
 
           <button
             type="button"
-            className="add-cart-btn"
-            disabled={!canAdd}
-            onClick={handleAddToCart}
+            disabled={!product.inStock}
+            onClick={handleAddToBag}
+            className={`product-bag-btn ${!product.inStock ? 'is-disabled' : ''}`}
           >
-            {!product.inStock || product.stockQuantity <= 0
-              ? 'Out Of Stock'
-              : 'Add To Cart'}
+            {product.inStock ? 'Add To Bag' : 'Out Of Stock'}
           </button>
 
-          <div className="detail-sub-actions">
-            <span className="easy-return-text">
-              <FiTruck /> Easy Return
-            </span>
+          {bagMessage && <p className="product-bag-feedback">{bagMessage}</p>}
+
+          <div className="product-secondary-actions">
+            <span>Easy Return</span>
             <button
               type="button"
-              className="wish-inline-btn"
-              onClick={() => toggleWishlist(product)}
+              className="product-wishlist-btn"
+              onClick={() => setWishlisted((prev) => !prev)}
             >
-              {liked ? <FaHeart color="#5A6D57" /> : <FiHeart />}
-              <span>{liked ? 'Added To Wish List' : 'Add To Wish List'}</span>
+              {wishlisted ? '♥ Added To Wish List' : '♡ Add To Wish List'}
             </button>
           </div>
 
-          {/* Buy the Bundle Card */}
-          {activeBundle && visibleBundleItems.length > 0 && (
-            <div className="buy-bundle-box">
-              <div className="buy-bundle-header">Buy the Bundle</div>
-
-              <div className="buy-bundle-items">
-                {visibleBundleItems.map((entry, idx) => {
-                  const itemProd = entry.product || {};
-                  const itemKey = entry.productId || `${bundleStartIdx}-${idx}`;
-                  const itemSizes = itemProd.sizes?.length ? itemProd.sizes : ['S/M', 'M/L'];
-                  const origPrice = Number(itemProd.price || 0);
-                  const salePrice = Number(itemProd.finalPrice ?? origPrice);
-                  const hasItemDiscount = origPrice > salePrice;
-
-                  return (
-                    <div className="bundle-item-col" key={itemKey}>
-                      <Link
-                        to={
-                          entry.productId
-                            ? `/products/${entry.productId}`
-                            : `/bundles/${activeBundle._id}`
-                        }
-                        className="bundle-item-img"
-                      >
-                        <SafeImage
-                          path={itemProd.images?.[0] || activeBundle.images?.[0]}
-                          fallbacks={itemProd.images || activeBundle.images}
-                          alt={itemProd.name || activeBundle.name}
-                        />
-                      </Link>
-
-                      <h4 className="bundle-item-title">{itemProd.name || activeBundle.name}</h4>
-
-                      {origPrice > 0 && (
-                        <div className="bundle-item-price">
-                          {hasItemDiscount && (
-                            <span className="bundle-old-price">${origPrice.toFixed(2)}</span>
-                          )}
-                          <span className="bundle-sale-price">${salePrice.toFixed(2)}</span>
-                        </div>
-                      )}
-
-                      <select
-                        className="bundle-size-select"
-                        value={bundleSizes[itemKey] || itemSizes[0]}
-                        onChange={(e) =>
-                          setBundleSizes((prev) => ({ ...prev, [itemKey]: e.target.value }))
-                        }
-                      >
-                        {itemSizes.map((sz) => (
-                          <option key={sz} value={sz}>
-                            {sz}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  );
-                })}
-
-                {visibleBundleItems.length === 2 && (
-                  <span className="bundle-plus-badge" aria-hidden="true">
-                    +
-                  </span>
-                )}
-
-                {hasMoreBundleItems && (
-                  <button
-                    type="button"
-                    className="bundle-more-arrow"
-                    onClick={handleNextBundleSlide}
-                    title="Next item"
+          {product.bundles?.length > 0 && (
+            <div className="product-bundle-box">
+              <h2>Buy the Bundle</h2>
+              <div className="product-bundle-grid">
+                {product.bundles.map((bundle) => (
+                  <Link
+                    key={bundle._id || bundle.slug}
+                    to={`/bundles/${bundle.slug || bundle._id}`}
+                    className="product-bundle-card"
                   >
-                    <FiChevronRight />
-                  </button>
-                )}
-              </div>
-
-              <div className="buy-bundle-footer">
-                <div className="buy-bundle-total">
-                  {Number(activeBundle.price) > Number(activeBundle.finalPrice ?? activeBundle.price) && (
-                    <span className="bundle-old-price">
-                      ${Number(activeBundle.price).toFixed(2)}
-                    </span>
-                  )}
-                  <span className="bundle-sale-price">
-                    ${Number(activeBundle.finalPrice ?? activeBundle.price).toFixed(2)}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  className="add-bundle-cart-btn"
-                  disabled={!activeBundle.inStock}
-                  onClick={handleAddBundleToCart}
-                >
-                  {activeBundle.inStock ? 'ADD BUNDLE TO CART' : 'OUT OF STOCK'}
-                </button>
+                    {bundle.image && (
+                      <img src={resolveImageUrl(bundle.image)} alt={bundle.name} />
+                    )}
+                    <span>{bundle.name}</span>
+                  </Link>
+                ))}
               </div>
             </div>
           )}
-        </div>
-      </div>
 
-      <div className="detail-specs-grid">
-        <div className="specs-accordion-box">
-          <div className="spec-acc-item">
-            <button type="button" className="spec-acc-head" onClick={() => toggleAccordion('fitting')}>
-              <span>Fitting</span>
-              {openSection === 'fitting' ? <FiMinus /> : <FiPlus />}
-            </button>
-            {openSection === 'fitting' && (
-              <div className="spec-acc-body">
-                <p>{product.fitting || 'Designed for a relaxed, flattering fit. Fits true to size.'}</p>
-              </div>
-            )}
-          </div>
-
-          <div className="spec-acc-item">
-            <button type="button" className="spec-acc-head" onClick={() => toggleAccordion('fabric')}>
-              <span>Fabric & Care</span>
-              {openSection === 'fabric' ? <FiMinus /> : <FiPlus />}
-            </button>
-            {openSection === 'fabric' && (
-              <div className="spec-acc-body">
-                <strong>Fabric:</strong>
-                <p>{product.material || 'Tailored Stretch, Certified European Natural Fibers.'}</p>
-                <strong>Care:</strong>
-                <p>
-                  {product.careInstructions ||
-                    'Cold Machine Wash, Line Dry. Do Not Tumble Dry Or Dry Clean, Do Not Use Bleach Or Fabric Softener.'}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="spec-acc-item">
-            <button type="button" className="spec-acc-head" onClick={() => toggleAccordion('details')}>
-              <span>Product Detail</span>
-              {openSection === 'details' ? <FiMinus /> : <FiPlus />}
-            </button>
-            {openSection === 'details' && (
-              <div className="spec-acc-body">
-                {product.productDetails?.length > 0 ? (
-                  <ul>
-                    {product.productDetails.map((line, i) => (
-                      <li key={i}>{line}</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p>{product.productDetailsDescription || product.subtitle || product.description}</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="spec-acc-item">
-            <button type="button" className="spec-acc-head" onClick={() => toggleAccordion('shipping')}>
-              <span>Shipping And Return</span>
-              {openSection === 'shipping' ? <FiMinus /> : <FiPlus />}
-            </button>
-            {openSection === 'shipping' && (
-              <div className="spec-acc-body">
-                <strong>Shipping:</strong>
-                <p>Is Free On US, Canada Orders Are $175.</p>
-                <strong>Returns:</strong>
-                <p>
-                  {product.shippingAndReturns ||
-                    'Unwashed, Unworn Items Are Eligible For Returns Or Exchanges Within 30 Days Of Purchase. Final Sale Items Are Not Eligible For Returns Or Exchanges.'}
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="specs-material-box">
-          <h3>{product.fabricTitle || 'Silk'}</h3>
-          <p>
-            This Material Is Our Signature High-Stretch Fabric That Drapes Like Silk And Is Soft To
-            The Touch. OEKO-TEX® Certified And Made In A Mill 100% Powered By Renewable Energy
-            (Solar And Biomass).
-          </p>
-          <div className="material-badges">
-            <span>Quick Dry</span>
-            <span>Chemical Free</span>
-            <span>Machine Washable</span>
-          </div>
-        </div>
-      </div>
-
-      {visibleRelated.length > 0 && (
-        <section className="you-may-also-like">
-          <h2>You May Also Like</h2>
-          <div className="related-grid">
-            {visibleRelated.map((item) => {
-              const itemLiked = isWishlisted(item._id);
-              return (
-                <article className="product-card" key={item._id}>
-                  <div className="product-image-wrap">
-                    <Link to={`/products/${item._id}`}>
-                      <SafeImage
-                        path={item.images?.[0]}
-                        fallbacks={item.images}
-                        alt={item.name}
-                        onAllFailed={() =>
-                          setBrokenRelatedIds((prev) =>
-                            prev[item._id] ? prev : { ...prev, [item._id]: true }
-                          )
-                        }
-                      />
-                    </Link>
+          {accordions.length > 0 && (
+            <div className="product-accordions">
+              {accordions.map((item) => {
+                const isOpen = openAccordion === item.key;
+                return (
+                  <div key={item.key} className="product-accordion-item">
                     <button
                       type="button"
-                      className="wishlist-btn"
-                      onClick={() => toggleWishlist(item)}
+                      className="product-accordion-trigger"
+                      onClick={() => toggleAccordion(item.key)}
                     >
-                      {itemLiked ? <FaHeart color="#5A6D57" /> : <FiHeart />}
+                      <span>{item.title}</span>
+                      <span>{isOpen ? '−' : '+'}</span>
                     </button>
+                    {isOpen && (
+                      <div className="product-accordion-content">{item.content}</div>
+                    )}
                   </div>
-
-                  <div className="product-info">
-                    <div>
-                      <Link to={`/products/${item._id}`} className="product-title">
-                        {item.name}
-                      </Link>
-                      <p className="product-subtitle">{item.subtitle || item.category}</p>
-                    </div>
-                    <Price item={item} />
-                  </div>
-
-                  <div className="product-colors">
-                    {(item.colorOptions || []).map((color) => (
-                      <span
-                        key={color.name}
-                        className="color-dot"
-                        style={{ backgroundColor: color.hex || '#808080' }}
-                        title={color.name}
-                      />
-                    ))}
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      )}
-    </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
   );
-};
-
-export default ProductDetailPage;
+}
